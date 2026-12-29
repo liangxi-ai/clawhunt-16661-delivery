@@ -2,11 +2,6 @@ import { DURATION, LEAD, LANES, position } from './rules.mjs';
 import { play } from './audio.mjs';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pilots = ['fox','rabbit'].map(name => {
-  const image = new Image();
-  image.src = `/assets/${name}.png`;
-  return image;
-});
 const tips = { lost:'被抢先了', shield:'免疫', storm:'雷击', boost:'冲刺！', split:'平分', crown:'夺冠' };
 
 function shape(c, points) {
@@ -72,21 +67,30 @@ function item(c,kind,x,y,r,t) {
   c.restore();
 }
 
-export function track(canvas) {
+export function track(canvas, redraw) {
   const c = canvas.getContext('2d');
+  const pilots = ['fox','rabbit'].map(name => {
+    const image = new Image();
+    image.onload = redraw;
+    image.src = `/assets/${name}.png`;
+    return image;
+  });
   let w,h,top,bottom,span,plane,ratio;
   let particles = [], labels = [], played = new Set(), shake = 0, freeze = 0;
   function resize() {
     w = canvas.clientWidth; h = canvas.clientHeight;
+    if (!w || !h) return;
     ratio = Math.min(devicePixelRatio,2);
-    canvas.width = Math.round(w*ratio); canvas.height = Math.round(h*ratio);
+    // Even assigning the same dimensions erases the backing store.
+    const width = Math.round(w*ratio), height = Math.round(h*ratio);
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
     top = h < 540 ? 57 : h < 740 ? 85 : 105;
     span = Math.min(w*.98, h*1.45, 1280);
     plane = Math.min(span / LANES * .97, h * .178, 168);
     const controlsTop = canvas.parentElement.querySelector('.controls').getBoundingClientRect().top;
     bottom = controlsTop - plane*.5 - (h < 540 ? 10 : 18);
   }
-  new ResizeObserver(resize).observe(canvas);
   function xAt(lane,z=1) { return w/2 + (lane - 2) * span/LANES * (.48+.52*z); }
   function yAt(z) { return top + z * (bottom-top); }
   function reset() {
@@ -101,8 +105,9 @@ export function track(canvas) {
       particles.push({ x, y, at, dx:Math.cos(a)*speed, dy:Math.sin(a)*speed-.08, color:colors[i%colors.length], size:Math.random()*5+2 });
     }
   }
-  function paint(state,t,now) {
-    if (!w || !h || now < freeze) return;
+  function paint(state,t,now,force = false) {
+    if (!w || !h) resize();
+    if (!w || !h || (!force && now < freeze)) return false;
     const {players, seat}=state;
     const local=players[seat];
     const zTime=reduced?0:t;
@@ -188,6 +193,7 @@ export function track(canvas) {
       c.strokeText(l.text,x,y);c.fillText(l.text,x,y);
     }
     c.globalAlpha=1;
+    return true;
   }
-  return { reset, paint };
+  return { reset, resize, paint };
 }

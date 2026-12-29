@@ -23,11 +23,15 @@ rsvg.gdk_pixbuf_savev.argtypes = [ptr, c.c_char_p, c.c_char_p, ptr, ptr, ptr]
 def render(svg, name, width):
     data = svg.encode()
     handle = rsvg.rsvg_handle_new_from_data(data, len(data), None)
-    assert handle
+    if not handle:
+        raise ValueError(f'Cannot parse {name} SVG')
     buf = rsvg.rsvg_handle_get_pixbuf(handle)
     path = OUT / (name + '.png')
-    assert rsvg.gdk_pixbuf_savev(buf, bytes(path), b'png', None, None, None)
+    if not buf or not rsvg.gdk_pixbuf_savev(buf, bytes(path), b'png', None, None, None):
+        raise RuntimeError(f'Cannot render {name} PNG')
     im = Image.open(path).convert('RGBA')
+    if name == 'cover' and (im.size != (1280, 720) or im.getchannel('A').getextrema() != (255, 255)):
+        raise ValueError('Expected a complete opaque 1280×720 cover')
     im.resize((width, round(width * im.height / im.width)), Image.Resampling.LANCZOS).save(path, optimize=True)
 
 
@@ -106,10 +110,8 @@ def sky():
     bank([(1921,695,340),(1720,812,217),(1580,946,224),(1368,1010,129)],deep,2)
     bank([(x,rand.randint(1056,1180),rand.randint(136,235)) for x in range(-40,2050,180)],deep,2)
     bank([(28,979,230),(212,1086,187),(1667,1160,230),(1940,929,246)],white,1)
-    noise=Image.effect_noise((W,H),3).convert('RGB')
-    scene=Image.blend(scene,noise,.13)
-    texture=Image.open(OUT/'cover.png').convert('L').resize((32,18)).resize((W,H), Image.Resampling.BICUBIC)
-    scene=Image.blend(scene,texture.convert('RGB'),.018)
+    noise = Image.frombytes('L', (W,H), rand.randbytes(W*H)).point(lambda v: 123 + v*10//256)
+    scene = Image.blend(scene, noise.convert('RGB'), .13)
     scene.save(OUT/'sky.webp',quality=92)
 
 
@@ -118,9 +120,9 @@ def cover():
         im = Image.open(OUT / name)
         height=round(width*im.height/im.width)
         stream=io.BytesIO()
-        im.resize((width,height), Image.Resampling.LANCZOS).save(stream,format='WEBP',quality=92)
+        im.resize((width,height), Image.Resampling.LANCZOS).save(stream,format='PNG',optimize=True)
         data=base64.b64encode(stream.getvalue()).decode()
-        return f'<image x="{x}" y="{y}" width="{width}" height="{height}" transform="rotate({angle} {x+width//2} {y+height//2})" href="data:image/webp;base64,{data}"/>'
+        return f'<image x="{x}" y="{y}" width="{width}" height="{height}" transform="rotate({angle} {x+width//2} {y+height//2})" href="data:image/png;base64,{data}"/>'
     output = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">',
               image('sky.webp',0,0,1280), image('isle.png',-74,352,372,5), image('isle.png',1066,488,240),
               '<path fill="#fffc" d="M680 434L1310 240L682 404ZM752 459L1310 307L737 443ZM817 495L1310 378L826 481Z"/>',
@@ -128,7 +130,9 @@ def cover():
               '<defs><linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#ffffa5"/><stop offset=".5" stop-color="#ffe142"/><stop offset="1" stop-color="#ff971a"/></linearGradient></defs>']
     for x,y,k,a in [(150,270,1.27,-25),(342,145,.72,16),(1068,425,1.04,18),(898,624,.57,-23)]:
         output.append(f'<g transform="translate({x} {y}) rotate({a}) scale({k})"><path d="M0 -49L15 -17L48 -11L24 13L30 46L0 30L-30 46L-24 13L-48 -11L-15 -17Z" fill="url(#gold)" stroke="#eda124" stroke-width="6" stroke-linejoin="round"/><path d="M-31 -6L-10 -10L-3 -24" fill="none" stroke="white" stroke-width="7" stroke-linecap="round"/></g>')
-    (ROOT.parent/'cover.svg').write_text('\n'.join(output+['</svg>']))
+    svg = '\n'.join(output + ['</svg>'])
+    (ROOT.parent/'cover.svg').write_text(svg)
+    render(svg, 'cover', 1280)
 
 
 if __name__ == '__main__':

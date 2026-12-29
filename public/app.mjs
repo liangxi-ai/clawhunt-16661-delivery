@@ -4,7 +4,7 @@ import { unlock, toggle, soundOn, play } from './audio.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('flight');
-const renderer = track(canvas);
+const renderer = track(canvas, redraw);
 const modal = $('modal');
 const cards = [...document.querySelectorAll('.score')];
 const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
@@ -12,6 +12,8 @@ const stream = new EventSource('/events?id=' + id);
 const pilotSrc = ['/assets/fox.png','/assets/rabbit.png'];
 let state = { type: 'home' }, online = false, received, toastTimer, waitingAt, lastCount, view, lastMove = 0;
 let pendingDirection = 0, hold = 0, heldKey = '', retry;
+const STALE_FRAME_MS = 150;
+let lastPaint = -Infinity;
 
 function toast(text) {
   clearTimeout(toastTimer);
@@ -70,6 +72,7 @@ stream.onmessage = event => {
   }
   if (previous.type!=='race' || previous.round!==msg.round) {
     hide();setRace(true);renderer.reset();lastCount=null;lastMove=0;
+    lastPaint = -Infinity;
     cards.forEach((card, i) => {
       const p = msg.players[i];
       card.hidden=!p;
@@ -81,6 +84,8 @@ stream.onmessage = event => {
   }
   msg.players.forEach((p,i) => cards[i].querySelector('strong').textContent=p.points);
   if (msg.result) finish(previous.result);
+  // Background tabs may receive snapshots without any animation callbacks.
+  else if (received - lastPaint >= STALE_FRAME_MS) draw(received);
 };
 
 function show(name, title) {
@@ -180,6 +185,17 @@ function frame(now) {
     $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
   if (state.type!=='race' || state.result) return;
+  if (hold && !pendingDirection && now-lastMove>=FLIGHT) steer(hold);
+  draw(now);
+}
+
+function redraw() {
+  if (state.type!=='race' || state.result) return;
+  renderer.resize();
+  draw(performance.now(), true);
+}
+
+function draw(now, force = false) {
   const {time,paused,players,seat}=state;
   const t=Math.min(DURATION,time+(paused||!online?0:Math.max(0,Math.min(100,now-received))));
   const p=players[seat];
@@ -190,7 +206,6 @@ function frame(now) {
     $('clock').textContent=clock;
     $('clock').classList.toggle('urgent',secs<=10);
   }
-  if (hold && !pendingDirection && now-lastMove>=FLIGHT) steer(hold);
   let cue='';
   if (!online) cue='连接中断，正在重连…';
   else if (paused) cue=`等待对手重连 · ${Math.ceil(paused/1000)} 秒`;
@@ -207,8 +222,13 @@ function frame(now) {
   if (label.textContent!==caption) label.textContent=caption;
   $('boost').classList.toggle('ready',ready||remaining>0);
   [...$('charge').children].forEach((el,i)=>el.classList.toggle('full',i<p.charge));
-  renderer.paint(state,t,now);
+  if (renderer.paint(state,t,now,force)) lastPaint = now;
 }
+new ResizeObserver(redraw).observe(canvas);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) redraw();
+});
+window.addEventListener('resize', redraw);
 requestAnimationFrame(frame);
 
 function volume() {

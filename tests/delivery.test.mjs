@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
 
 const root=new URL('../',import.meta.url);
 const text=file=>readFile(new URL(file,root),'utf8');
@@ -21,13 +22,15 @@ test('delivery: stated supply is one complete game, not a count of modes', async
 });
 
 test('delivery: traceable packaged media, permissions and no external page resources', async()=>{
-  const {assets}=JSON.parse(await text('assets/MANIFEST_MEDIA.json'));
+  const {assets,failed}=JSON.parse(await text('assets/MANIFEST_MEDIA.json'));
+  assert.deepEqual(failed, []);
   const paths=assets.map(entry=>entry.path);
   const expected=(await readdir(new URL('assets/',root))).filter(name=>name!=='MANIFEST_MEDIA.json').map(name=>'assets/'+name);
   assert.deepEqual(paths.sort(),[...expected,'cover.svg'].sort());
   for (const a of assets) {
     assert.equal(a.license,'self-generated');
-    assert.ok(a.provider && a.kind && a.prompt_summary);
+    assert.equal(a.provider, 'original-art', a.path);
+    assert.ok(a.kind && a.prompt_summary);
     const bytes=await readFile(new URL(a.path,root));
     assert.ok(bytes.length>100);
     if (a.path.endsWith('.png')) assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a');
@@ -37,6 +40,37 @@ test('delivery: traceable packaged media, permissions and no external page resou
   assert.match(cover,/viewBox="0 0 1280 720"/);
   assert.doesNotMatch(cover,/<text\b|href="https?:/);
   const rights=await text('docs/RIGHTS.md');
-  for(const scope of ['训练','评测','改写','加工','预置','gateway_image']) assert.ok(rights.includes(scope));
+  for(const scope of ['训练','评测','改写','加工','商业化','全部图像','文档','art/paint.py','cover.svg','assets/cover.png','Web Audio','本地普通话']) {
+    assert.ok(rights.includes(scope),scope);
+  }
+  for(const file of ['README.md','docs/HISTORY.md','docs/RIGHTS.md','ACCEPTANCE.md','assets/MANIFEST_MEDIA.json']) {
+    assert.doesNotMatch(await text(file),/gateway_image|任务预置|上游授权合同|PermissionError|工具启动失败|权限不足|HTTP 403/,file);
+  }
   for(const file of ['public/index.html','public/style.css']) assert.doesNotMatch(await text(file),/(?:src=|href=|url\()["']?(?:https?:)?\/\//);
+});
+
+test('cover: original 1280×720 PNG and self-contained artwork share a local export path', async()=>{
+  const {assets}=JSON.parse(await text('assets/MANIFEST_MEDIA.json'));
+  const entry=assets.find(a=>a.path==='assets/cover.png');
+  assert.match(entry.prompt_summary, /cover\.svg/);
+  const script=await text('art/paint.py');
+  assert.doesNotMatch(script, /Image\.open\([^\n]*cover\.png/);
+  assert.match(script, /render\(svg, 'cover', 1280\)/);
+  const svg=await text('cover.svg');
+  assert.equal((svg.match(/href="data:image\/png;base64,/g) || []).length,5,'sky, two islands and two pilots');
+
+  const png=await readFile(new URL(entry.path,root));
+  assert.equal(png.toString('ascii',12,16),'IHDR');
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1280,720]);
+  assert.deepEqual([...png.subarray(24,29)],[8,6,0,0,0], '8-bit RGBA, non-interlaced');
+  const chunks=[];
+  for (let i=8;i<png.length;) {
+    const length=png.readUInt32BE(i);
+    if (png.toString('ascii',i+4,i+8)==='IDAT') chunks.push(png.subarray(i+8,i+8+length));
+    i+=length+12;
+  }
+  const expected=720*(1+1280*4); // filter byte and four channels per scanline
+  const raw=inflateSync(Buffer.concat(chunks),{maxOutputLength:expected});
+  assert.equal(raw.length,expected);
+  assert.ok(new Set(raw).size>200,'image contains more than a flat fill');
 });

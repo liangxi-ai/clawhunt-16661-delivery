@@ -33,7 +33,19 @@ node server.mjs 0.0.0.0 8080
 node --test tests/*.test.mjs
 ```
 
-浏览器复验步骤与结果见 [ACCEPTANCE.md](ACCEPTANCE.md)。游戏素材均随包提供，语音仅当设备具有本地普通话语音时播放，其他设备仍有分层音效。仅保存本机静音偏好，不上传游玩数据。
+双标签页复验步骤见 [ACCEPTANCE.md](ACCEPTANCE.md)。后台页即使暂停动画回调，也会在进入比赛时画出首帧，并在距上次绘制至少 150 毫秒时随下一条比赛快照补绘。切回前台或调整窗口大小会立即按新尺寸重画。
+
+游戏素材均随包提供。开启声音后，支持 Web Audio 的浏览器实时合成音效；中文播报仅在设备提供本地普通话语音时播放。页面只在本机保存静音偏好，不向第三方上传游玩数据。
+
+## 可选：重新导出美术
+
+随包的 `assets/cover.png` 是 1280×720 无字封面，与 [cover.svg](cover.svg) 同稿。若要从原稿重新导出，在具备 Python 3.9+、Pillow 9.1+（支持 WebP）、librsvg 和 GdkPixbuf 的环境中运行：
+
+```sh
+python3 -I art/paint.py
+```
+
+脚本依据 `art/ace.svg`、`art/isle.svg` 与固定种子的天空绘制代码，依次覆盖 `assets/` 下的角色、天空和浮岛图像，合成内嵌图层的 `cover.svg`，再将同一画稿渲染至 `assets/cover.png`。运行游戏和离线测试无需执行此步骤。
 
 ## 交付结构与格式
 
@@ -41,10 +53,10 @@ node --test tests/*.test.mjs
 |---|---|
 | `server.mjs`、`lib/*.mjs` | Node.js HTTP 入口、房间生命周期、服务端赛道与计分 |
 | `public/` | 中文 HTML、CSS、原生 JS 模块、Canvas 2D、输入、Web Audio |
-| `assets/`、`cover.svg` | PNG 透明角色、WebP 天空、SVG 字标与图标、JSON 来源清单、根目录 16:9 无字封面 |
-| `art/` | 自绘 SVG 源稿与可选 Python 美术导出脚本。仅重新导出美术需 Pillow、librsvg、GdkPixbuf，启动和测试均不需要它们 |
-| `tests/*.test.mjs` | 规则、房间、真实双流 HTTP 和交付文件检查 |
+| `assets/`、`cover.svg` | PNG 透明角色与浮岛、WebP 天空、SVG 字标与图标、JSON 来源清单、16:9 封面原稿与 `assets/cover.png` 成图 |
+| `art/` | 自绘 SVG 源稿与 Python 美术导出脚本 |
+| `tests/*.test.mjs` | 规则、房间、真实双流 HTTP、后台画布补绘和交付文件检查 |
 | `docs/` | Markdown 设计草案、版本沿革与授权说明 |
 | `ACCEPTANCE.md` | 逐条验收索引、复验步骤及证据边界 |
 
-**交付周期与作品**：本次交付为现成可运行的 1.0.0，而非待开发报价；可演示样例即本工程，不声称另有历史项目或批量库存。本单只交付工程，不含独立的录制轨迹或真人试玩评审数据。来源及 AI 训练、评测、改写加工范围见 [授权说明](docs/RIGHTS.md)，版本见 [变更记录](docs/HISTORY.md)。
+**交付周期与作品**：本次交付为现成可运行的 1.0.0，而非待开发报价；可演示样例即本工程，不声称另有历史项目或批量库存。本单只交付工程，不含独立的录制轨迹或真人试玩评审数据。整套源码、美术与封面、测试、文档及成品的来源和商业化、AI 训练与评测、改写加工许可见 [授权说明](docs/RIGHTS.md)，版本见 [变更记录](docs/HISTORY.md)。

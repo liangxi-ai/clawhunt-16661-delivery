@@ -3,37 +3,79 @@
     {
       "path": "assets/cover.png",
       "kind": "image",
-      "provider": "original-art",
-      "prompt_summary": "art/paint.py 以 librsvg 渲染本项目原创 cover.svg，1280×720 无字封面：红狐与蓝兔飞越云海和风车浮岛",
+      "provider": "agnes_ai",
+      "prompt_summary": "午夜赛博都市主视觉：绯红与极光双悬浮赛车在霓虹航道上对峙，居中裁切并缩放为 1280×720",
       "license": "self-generated"
     },
     {
-      "path": "assets/fox.png", "kind": "image", "provider": "original-art",
-      "prompt_summary": "红色飞行器与小狐飞行员，手绘路径 art/ace.svg 栅格化", "license": "self-generated"
+      "path": "assets/sky.webp",
+      "kind": "image",
+      "provider": "agnes_ai",
+      "prompt_summary": "深紫午夜天际线、极光与高架光轨，大厅和赛道共用背景，1312×736",
+      "license": "self-generated"
     },
     {
-      "path": "assets/rabbit.png", "kind": "image", "provider": "original-art",
-      "prompt_summary": "蓝色飞行器与白兔飞行员，art/paint.py 重绘耳朵、面部和配色", "license": "self-generated"
+      "path": "assets/ship_crimson.png",
+      "kind": "image",
+      "provider": "agnes_ai",
+      "prompt_summary": "1P 绯红琥珀悬浮赛车，双离子喷口，透明底",
+      "license": "self-generated"
     },
     {
-      "path": "assets/isle.png", "kind": "image", "provider": "original-art",
-      "prompt_summary": "悬空风车岛，手绘路径 art/isle.svg 栅格化", "license": "self-generated"
+      "path": "assets/ship_aurora.png",
+      "kind": "image",
+      "provider": "agnes_ai",
+      "prompt_summary": "2P 青紫极光悬浮赛车，双侧推进舱，透明底",
+      "license": "self-generated"
     },
     {
-      "path": "assets/sky.webp", "kind": "image", "provider": "original-art",
-      "prompt_summary": "art/paint.py 使用固定种子、天空渐变、光束与积云遮罩分层绘制", "license": "self-generated"
+      "path": "assets/vo_start.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "开赛播报：引擎全开，三、二、一，出发！",
+      "license": "self-generated"
     },
     {
-      "path": "assets/dash.svg", "kind": "image", "provider": "original-art",
-      "prompt_summary": "原创云端冲刺与 SKY RUSH 手绘字标和飞翼徽章", "license": "self-generated"
+      "path": "assets/vo_boost.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "冲刺播报：超频冲刺启动！",
+      "license": "self-generated"
     },
     {
-      "path": "assets/pin.svg", "kind": "image", "provider": "original-art",
-      "prompt_summary": "浏览器金星页签图标", "license": "self-generated"
+      "path": "assets/vo_combo.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "连击播报：连击爆表，势不可挡！",
+      "license": "self-generated"
     },
     {
-      "path": "cover.svg", "kind": "image", "provider": "original-art",
-      "prompt_summary": "两架飞机与星星、浮岛和云海，16:9 无字独立封面", "license": "self-generated"
+      "path": "assets/vo_lead.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "反超播报：漂亮反超，抢下领航！",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_win.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "胜利播报：冲线夺冠，完美漂移！",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/dash.svg",
+      "kind": "image",
+      "provider": "original-art",
+      "prompt_summary": "霓虹航道 NEON DRIFT 字标：中文轮廓取自 Noto Sans CJK SC Bold（SIL OFL 1.1）并加工，英文为自绘灯管笔画",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/pin.svg",
+      "kind": "image",
+      "provider": "original-art",
+      "prompt_summary": "发光六边形与航标箭头，浏览器页签图标",
+      "license": "self-generated"
     }
   ],
   "failed": [],

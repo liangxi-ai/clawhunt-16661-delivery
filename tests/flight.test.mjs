@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Race } from '../lib/race.mjs';
+import { HUES } from '../public/icons.mjs';
 
 // Run the real SSE handler and canvas renderer. Animation frames only run when
 // the test explicitly releases one, like a page throttled in a background tab.
@@ -28,11 +29,12 @@ async function page(t) {
   let pixels;
   const context = {
     setTransform() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
-    beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, fill() {}, stroke() {},
+    beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, fill() {},
+    stroke() { if (this.strokeStyle === HUES.storm) pixels.storms++; },
+    measureText: text => ({ width: text.length * 20 }),
     fillRect() {}, strokeText() {}, ellipse() {}, arc() {},
     createLinearGradient: () => ({ addColorStop() {} }),
     clearRect(x,y,w,h) { paints++; pixels = {w,h,planes:[],labels:[],storms:0}; },
-    bezierCurveTo() { pixels.storms++; },
     drawImage(image) { if (image.complete) pixels.planes.push(image.src); },
     fillText(text) { pixels.labels.push(text); }
   };
@@ -66,7 +68,7 @@ async function page(t) {
   t.mock.method(performance, 'now', () => now);
   await import(`../public/app.mjs?test=${encodeURIComponent(t.name)}`);
   stream.onopen();
-  const race = new Race(['风铃','橘子'], 0, () => .5);
+  const race = new Race(['夜航','零号'], 0, () => .5);
   return {
     canvas, images, document, window, frames, observer,
     get pixels() { return pixels; }, get paints() { return paints; }, get clears() { return clears; },
@@ -79,7 +81,7 @@ async function page(t) {
   };
 }
 
-const duo = ['/assets/rabbit.png','/assets/fox.png'];
+const duo = ['/assets/ship_aurora.png','/assets/ship_crimson.png'];
 
 test('background race paints immediately and stale SSE snapshots refresh without extra RAF loops', async t => {
   const p = await page(t);
@@ -146,4 +148,17 @@ test('zero layout retries on the next snapshot, late images repaint, and finishe
   p.frame(500);
   assert.equal(p.paints, paints);
   assert.equal(p.frames.length, 1);
+});
+
+test('combo, overdrive and overtake feedback comes from authoritative snapshots once per event', async t => {
+  const p = await page(t);
+  const pilot = (points, combo, boost = 0) => ({
+    name:'夜航', from:2, target:2, moved:-160, points, combo, best:combo, charge:0, boost, rings:0, crowns:0, hits:0, ready:false
+  });
+  p.push(4000, {time:1000, players:[pilot(10,1), pilot(30,2)], effects:[]});
+  const effects = [{seat:0, at:1900, kind:'star', points:20}];
+  p.push(5000, {time:2000, players:[pilot(50,3,4000), pilot(30,0)], effects});
+  for (const text of ['+20 超频', '连击 ×3', '反超领航！']) assert.ok(p.pixels.labels.includes(text), text);
+  p.push(5200, {time:2200, players:[pilot(50,3,4000), pilot(30,0)], effects});
+  assert.equal(p.pixels.labels.filter(text => text === '+20 超频').length, 1);
 });

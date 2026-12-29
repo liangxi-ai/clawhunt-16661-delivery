@@ -1,25 +1,25 @@
-# 来源与授权说明 · 云端冲刺 1.0.0
+# 来源与授权说明 · 霓虹航道 NEON DRIFT 1.1.0
 
 ## 交付许可
 
-本单接收方及其受托处理方获得全球、永久、非独占、免另付许可费的使用许可，覆盖整套交付物：**游戏成品、全部源码及脚本、测试、全部图像（含 SVG 与 PNG 封面）和文档**。允许复制、运行、存储、分发、商业化、标注、切分、改写、加工、创作衍生作品，以及用于 **AI 模型训练、微调与评测**，并可使用和交付处理结果。
+本单接收方及其受托处理方获得全球、永久、非独占、免另付许可费的使用许可，覆盖整套交付物：**游戏成品、全部源码及脚本、测试、全部图像、全部语音和文档**。允许复制、运行、存储、分发、商业化、标注、切分、改写、加工、创作衍生作品，以及用于 **AI 模型训练、微调与评测**，并可使用和交付处理结果。
 
 允许为训练与评测自行录制游戏画面、操作和结果。录制涉及其他参与者时，应另行取得相应同意。
 
 ## 逐项来源
 
-代码、图形和文档均为本项目原创，使用 AI 辅助创作。全套美术与封面由项目自绘矢量路径、`art/` 脚本和本地渲染管线产出，媒体文件逐项登记在 `assets/MANIFEST_MEDIA.json`。
+代码与文档为本项目原创，使用 AI 辅助创作。媒体文件逐项登记在 `assets/MANIFEST_MEDIA.json`。
 
 | 内容 | 来源与生成方式 |
 |---|---|
-| `server.mjs`、`lib/`、`public/`、`tests/`、工程文档 | 自编服务端、客户端、测试、设计草案与说明。运行与测试使用 Node.js 内置模块和浏览器标准接口 |
-| `assets/fox.png`、`assets/rabbit.png`、`assets/isle.png` | `art/ace.svg` 绘制红狐与飞机，`art/paint.py` 调整耳朵、面部和配色生成蓝兔；风车岛来自 `art/isle.svg`。本地栅格化输出透明 PNG |
-| `assets/sky.webp` | `art/paint.py` 的 `sky()` 使用固定随机种子，分层绘制天空渐变、光束、云体掩膜与细微颗粒 |
-| `cover.svg`、`assets/cover.png` | `art/paint.py` 的 `cover()` 内嵌天空、两座浮岛和双机，叠加矢量尾迹与金星；以 librsvg 渲染同一画稿，导出 1280×720 无字 PNG 封面 |
-| `assets/dash.svg`、`assets/pin.svg`、页面图标和赛道道具 | 原创字标与图标路径、渐变及 Canvas 图形。文字界面调用系统字体 |
-| `public/audio.mjs` | 音效由 Web Audio 实时合成。中文播报使用原创短句，仅调用设备本地普通话语音；无匹配语音时不播报，不调用云端服务 |
+| `server.mjs`、`lib/`、`public/`、`tests/`、工程文档 | 自编服务端、客户端、测试与说明，使用 Node.js 内置模块和浏览器标准接口 |
+| `assets/cover.png`、`assets/sky.webp`、`assets/ship_crimson.png`、`assets/ship_aurora.png` | 由 `agnes_ai` 为本项目生成。封面居中裁切并缩放为 1280×720，赛车为透明底 PNG |
+| `assets/vo_start.mp3`、`vo_boost.mp3`、`vo_combo.mp3`、`vo_lead.mp3`、`vo_win.mp3` | 由 `local_voice` 按本项目原创短句合成的中文语音，随包提供，运行时不调用外部语音服务 |
+| `assets/dash.svg` | 中文字形轮廓取自 Noto Sans CJK SC Bold（SIL Open Font License 1.1），经倾斜、描边与发光加工；英文为自绘灯管笔画。字体文件不随包分发 |
+| `assets/pin.svg`、页面图标和赛道道具 | 原创矢量路径与 Canvas 图形。界面文字调用系统字体 |
+| `public/audio.mjs` | 合成器音乐与音效为原创编排，由 Web Audio 实时合成，不含采样或第三方曲目 |
 
-工程未引入外购或第三方开源游戏素材，未打包外部字体、语音模型、录音、音乐或第三方软件包。Node.js、浏览器、系统字体与语音，以及可选美术工具 Python、Pillow、librsvg 和 GdkPixbuf 由运行或导出环境提供，不随工程分发。
+工程不含第三方软件包。Node.js、浏览器与系统字体由运行环境提供，不随工程分发。
 
 ## 数据与隐私
 

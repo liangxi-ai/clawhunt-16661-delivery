@@ -77,10 +77,12 @@ test('web delivery serves every client dependency and no private project files',
   const ids=Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
   assert.equal(ids.length,new Set(ids).size,'DOM identifiers must be unique');
   for(const [,ref] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(ref));
-  for (const resource of ['app.mjs','style.css','rules.mjs','flight.mjs','audio.mjs','assets/sky.webp','assets/isle.png','assets/fox.png','assets/rabbit.png','assets/pin.svg','assets/dash.svg']) {
+  for (const resource of ['app.mjs','style.css','rules.mjs','flight.mjs','fx.mjs','icons.mjs','audio.mjs','assets/sky.webp','assets/ship_crimson.png','assets/ship_aurora.png','assets/pin.svg','assets/dash.svg',
+    ...['start','boost','combo','lead','win'].map(name=>`assets/vo_${name}.mp3`)]) {
     const res=await fetch(`${url}/${resource}`);
     assert.equal(res.status,200,resource);
     assert.ok((await res.arrayBuffer()).byteLength>100);
+    if (resource.endsWith('.mp3')) assert.equal(res.headers.get('content-type'),'audio/mpeg');
   }
   for (const file of ['server.mjs','assets/cover.png','lib/lobby.mjs','docs/DESIGN.md']) assert.equal((await fetch(`${url}/${file}`)).status,404);
   assert.equal((await fetch(`${url}/action`, {method:'POST',body:'abc'})).status,415);

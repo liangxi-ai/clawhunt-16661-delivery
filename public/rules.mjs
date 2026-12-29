@@ -5,7 +5,7 @@ export const COUNTDOWN = 3000;
 export const BOOST = 3300;
 export const CAPACITY = 3;
 export const FLIGHT = 160;
-export const CALLSIGNS = ['风铃', '橘子', '汽水', '流星', '晴空', '白桃', '薄荷', '闪电', '琥珀', '云朵', '追风', '米粒'];
+export const CALLSIGNS = ['夜航', '零号', '霓影', '脉冲', '流星', '疾电', '暗潮', '星轨', '幻影', '银翼', '追风', '量子'];
 
 export function position(pilot, time) {
   const t = Math.min(1, Math.max(0, (time - pilot.moved) / FLIGHT));

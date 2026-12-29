@@ -8,13 +8,13 @@ const text=file=>readFile(new URL(file,root),'utf8');
 
 test('delivery: playable project, structure, design and development history', async()=>{
   const readme=await text('README.md');
-  for (const file of ['server.mjs','public/index.html','lib/race.mjs','lib/lobby.mjs','art/paint.py','docs/DESIGN.md','docs/HISTORY.md','docs/RIGHTS.md','ACCEPTANCE.md']) {
+  for (const file of ['server.mjs','public/index.html','lib/race.mjs','lib/lobby.mjs','docs/DESIGN.md','docs/HISTORY.md','docs/QA.md','docs/RIGHTS.md','ACCEPTANCE.md']) {
     assert.ok((await text(file)).length>200,file);
   }
   assert.match(readme,/交付结构与格式/);
   assert.match(readme,/node server\.mjs/);
-  assert.match(await text('docs/HISTORY.md'),/1\.0\.0/);
-  assert.match(await text('public/index.html'),/v1\.0\.0/);
+  assert.match(await text('docs/HISTORY.md'),/1\.1\.0/);
+  assert.match(await text('public/index.html'),/v1\.1\.0/);
 });
 
 test('delivery: stated supply is one complete game, not a count of modes', async()=>{
@@ -26,40 +26,38 @@ test('delivery: traceable packaged media, permissions and no external page resou
   assert.deepEqual(failed, []);
   const paths=assets.map(entry=>entry.path);
   const expected=(await readdir(new URL('assets/',root))).filter(name=>name!=='MANIFEST_MEDIA.json').map(name=>'assets/'+name);
-  assert.deepEqual(paths.sort(),[...expected,'cover.svg'].sort());
+  assert.deepEqual(paths.sort(),expected.sort());
   for (const a of assets) {
     assert.equal(a.license,'self-generated');
-    assert.equal(a.provider, 'original-art', a.path);
+    const provider=a.path.endsWith('.mp3') ? 'local_voice' : a.path.endsWith('.svg') ? 'original-art' : 'agnes_ai';
+    assert.equal(a.provider, provider, a.path);
+    assert.equal(a.kind, provider==='local_voice' ? 'audio' : 'image', a.path);
     assert.ok(a.kind && a.prompt_summary);
     const bytes=await readFile(new URL(a.path,root));
     assert.ok(bytes.length>100);
     if (a.path.endsWith('.png')) assert.equal(bytes.toString('hex',0,8),'89504e470d0a1a0a');
+    if (a.path.endsWith('.mp3')) assert.ok(bytes.toString('ascii',0,3)==='ID3' || bytes[0]===0xff, a.path);
     if (a.path.endsWith('.webp')) assert.equal(bytes.toString('ascii',8,12),'WEBP');
   }
-  const cover=await text('cover.svg');
-  assert.match(cover,/viewBox="0 0 1280 720"/);
-  assert.doesNotMatch(cover,/<text\b|href="https?:/);
   const rights=await text('docs/RIGHTS.md');
-  for(const scope of ['训练','评测','改写','加工','商业化','全部图像','文档','art/paint.py','cover.svg','assets/cover.png','Web Audio','本地普通话']) {
+  for(const scope of ['训练','评测','改写','加工','商业化','全部图像','文档','全部语音','assets/cover.png','agnes_ai','local_voice','Web Audio']) {
     assert.ok(rights.includes(scope),scope);
   }
-  for(const file of ['README.md','docs/HISTORY.md','docs/RIGHTS.md','ACCEPTANCE.md','assets/MANIFEST_MEDIA.json']) {
+  for(const file of ['README.md','docs/HISTORY.md','docs/RIGHTS.md','docs/QA.md','ACCEPTANCE.md','assets/MANIFEST_MEDIA.json']) {
     assert.doesNotMatch(await text(file),/gateway_image|任务预置|上游授权合同|PermissionError|工具启动失败|权限不足|HTTP 403/,file);
   }
   for(const file of ['public/index.html','public/style.css']) assert.doesNotMatch(await text(file),/(?:src=|href=|url\()["']?(?:https?:)?\/\//);
 });
 
-test('cover: original 1280×720 PNG and self-contained artwork share a local export path', async()=>{
-  const {assets}=JSON.parse(await text('assets/MANIFEST_MEDIA.json'));
-  const entry=assets.find(a=>a.path==='assets/cover.png');
-  assert.match(entry.prompt_summary, /cover\.svg/);
-  const script=await text('art/paint.py');
-  assert.doesNotMatch(script, /Image\.open\([^\n]*cover\.png/);
-  assert.match(script, /render\(svg, 'cover', 1280\)/);
-  const svg=await text('cover.svg');
-  assert.equal((svg.match(/href="data:image\/png;base64,/g) || []).length,5,'sky, two islands and two pilots');
+test('every packaged asset is used by the page, except the standalone cover', async()=>{
+  const code=(await Promise.all(['server.mjs','public/index.html','public/style.css','public/app.mjs','public/flight.mjs'].map(text))).join('\n');
+  for (const name of await readdir(new URL('assets/',root))) {
+    if (name!=='MANIFEST_MEDIA.json' && name!=='cover.png') assert.ok(code.includes(name),name);
+  }
+});
 
-  const png=await readFile(new URL(entry.path,root));
+test('cover: complete 1280×720 PNG key art', async()=>{
+  const png=await readFile(new URL('assets/cover.png',root));
   assert.equal(png.toString('ascii',12,16),'IHDR');
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1280,720]);
   assert.deepEqual([...png.subarray(24,29)],[8,6,0,0,0], '8-bit RGBA, non-interlaced');

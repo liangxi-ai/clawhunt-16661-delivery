@@ -5,11 +5,12 @@ import { performance } from 'node:perf_hooks';
 import { Lobby } from './lib/lobby.mjs';
 
 const files = new Map([
-  ...['index.html', 'style.css', 'app.mjs', 'rules.mjs', 'flight.mjs', 'audio.mjs'].map(name => ['/' + name, 'public/' + name]),
-  ...['sky.webp', 'fox.png', 'rabbit.png', 'dash.svg', 'isle.png', 'pin.svg'].map(name => ['/assets/' + name, 'assets/' + name])
+  ...['index.html', 'style.css', 'app.mjs', 'rules.mjs', 'flight.mjs', 'fx.mjs', 'icons.mjs', 'audio.mjs'].map(name => ['/' + name, 'public/' + name]),
+  ...['sky.webp', 'ship_crimson.png', 'ship_aurora.png', 'dash.svg', 'pin.svg',
+    'vo_start.mp3', 'vo_boost.mp3', 'vo_combo.mp3', 'vo_lead.mp3', 'vo_win.mp3'].map(name => ['/assets/' + name, 'assets/' + name])
 ]);
 const mime = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8',
-  png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml' };
+  png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', mp3: 'audio/mpeg' };
 const validId = id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id);
 
 export function createServer(lobby = new Lobby(), now = () => Math.floor(performance.now())) {
@@ -66,5 +67,5 @@ export function createServer(lobby = new Lobby(), now = () => Math.floor(perform
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   const host = process.argv[2] || '127.0.0.1';
   const port = Number(process.argv[3] || 8080);
-  createServer().listen(port, host, () => console.log(`云端冲刺 · http://${host}:${port}`));
+  createServer().listen(port, host, () => console.log(`霓虹航道 · NEON DRIFT · http://${host}:${port}`));
 }

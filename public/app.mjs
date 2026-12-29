@@ -1,6 +1,6 @@
 import { DURATION, CAPACITY, LANES, FLIGHT } from './rules.mjs';
 import { track } from './flight.mjs';
-import { unlock, toggle, soundOn, play } from './audio.mjs';
+import { unlock, toggle, soundOn, play, setRacing } from './audio.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('flight');
@@ -9,7 +9,7 @@ const modal = $('modal');
 const cards = [...document.querySelectorAll('.score')];
 const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
 const stream = new EventSource('/events?id=' + id);
-const pilotSrc = ['/assets/fox.png','/assets/rabbit.png'];
+const pilotSrc = ['/assets/ship_crimson.png','/assets/ship_aurora.png'];
 let state = { type: 'home' }, online = false, received, toastTimer, waitingAt, lastCount, view, lastMove = 0;
 let pendingDirection = 0, hold = 0, heldKey = '', retry;
 const STALE_FRAME_MS = 150;
@@ -65,7 +65,7 @@ stream.onmessage = event => {
     waitingAt=received-msg.elapsed;
     $('invite').hidden=quick;
     $('copyCode').querySelector('span').textContent=msg.code;
-    $('searching').textContent=quick?'正在寻找另一位飞行员…':'等待好友加入…';
+    $('searching').textContent=quick?'正在寻找对手…':'等待好友加入…';
     $('cancel').textContent=quick?'取消匹配':'解散房间';
     show('waiting',quick?'快速匹配':'好友房间');
     return;
@@ -82,7 +82,10 @@ stream.onmessage = event => {
       card.querySelector('b').textContent=p.name+(msg.seat===i?' · 我':'');
     });
   }
-  msg.players.forEach((p,i) => cards[i].querySelector('strong').textContent=p.points);
+  msg.players.forEach((p,i) => {
+    cards[i].querySelector('strong').textContent=p.points;
+    cards[i].classList.toggle('lead',msg.players.length===2 && p.points>msg.players[1-i].points);
+  });
   if (msg.result) finish(previous.result);
   // Background tabs may receive snapshots without any animation callbacks.
   else if (received - lastPaint >= STALE_FRAME_MS) draw(received);
@@ -106,14 +109,15 @@ function setRace(flying) {
   $('world').classList.toggle('flying',flying);
   $('game').hidden=$('exit').hidden=!flying;
   $('home').hidden=$('network').hidden=$('help').hidden=flying;
+  setRacing(flying);
   clearControls();
 }
 function finish(wasDone) {
   const {seat,players,result,alone}=state;
   const p=players[seat];
   const solo=players.length===1;
-  const title=solo?'练习完成':result.winner===null?'不分胜负':result.winner===seat?'夺得第一！':'惜败，再来！';
-  $('outcome').textContent=result.reason==='left'?'对手已退出，你赢了！':alone?'对手已离开房间':solo?'完成 60 秒单人飞行':`第 ${state.round} 局 · 飞行结束`;
+  const title=solo?'练习完成':result.winner===null?'不分胜负':result.winner===seat?'冲线夺冠':'惜败一程';
+  $('outcome').textContent=result.reason==='left'?'对手已退出，你赢了！':alone?'对手已离开房间':solo?'完成 60 秒单人竞速':`第 ${state.round} 局 · 比赛结束`;
   $('standings').replaceChildren();
   players.forEach((pilot,i) => {
     const line=document.createElement('div');
@@ -123,20 +127,22 @@ function finish(wasDone) {
     line.append(pic,pilot.name+(seat===i?' · 我':''),points);
     $('standings').append(line);
   });
-  $('stats').textContent=`最高连击 ${p.best}　穿环 ${p.rings}　夺冠 ${p.crowns}　触雷 ${p.hits}`;
+  $('stats').textContent=`最高连击 ${p.best}　穿环 ${p.rings}　王冠 ${p.crowns}　触雷 ${p.hits}`;
   $('again').hidden=!!alone;
   $('again').disabled=p.ready;
   $('again').textContent=p.ready?'等待对手确认…':players[1-seat]?.ready?'对手邀你再战':'再来一局';
   if (result.reason==='finish') $('clock').textContent='0:00';
   $('cue').hidden=true;
+  setRacing(false);
   show('result',title);
   if (!wasDone) {
     play('finish');
+    if (!solo && result.winner===seat && result.reason==='finish') play('win');
     if ((solo || result.winner===seat) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       for (let i=0;i<32;i++) {
         const ribbon=document.createElement('i');
         ribbon.className='ribbon';
-        ribbon.style.background=['#ff8535','#1ac9cc','#ffda39','#4295fa'][i%4];
+        ribbon.style.background=['#35e4ff','#ffb238','#8c5cff','#f2fbff'][i%4];
         ribbon.style.left=`${Math.random()*100}%`;
         modal.append(ribbon);
         const fall=ribbon.animate([
@@ -174,7 +180,7 @@ function boost() {
   if (!active()) return;
   const p=state.players[state.seat];
   if (p.boost>state.time) return;
-  if (p.charge<CAPACITY) toast(`再穿 ${CAPACITY-p.charge} 个蓝环即可冲刺`);
+  if (p.charge<CAPACITY) toast(`再穿 ${CAPACITY-p.charge} 个超频环即可冲刺`);
   else send('boost');
 }
 
@@ -206,21 +212,31 @@ function draw(now, force = false) {
     $('clock').textContent=clock;
     $('clock').classList.toggle('urgent',secs<=10);
   }
-  let cue='';
+  let cue='', hint='';
   if (!online) cue='连接中断，正在重连…';
   else if (paused) cue=`等待对手重连 · ${Math.ceil(paused/1000)} 秒`;
   else if (t<700) {
-    cue=count>0?`${count}　左右换道 · 穿环蓄力`:'出发！';
-    if (count!==lastCount) {play(count>0?'count':'go');lastCount=count;}
+    cue=count>0?String(count):'出发！';
+    hint=count>0?'左右换道 · 穿环蓄能':'';
+    if (count!==lastCount) {
+      if (count===3) play('start');
+      play(count>0?'count':'go');
+      lastCount=count;
+    }
   }
   $('cue').hidden=!cue;
-  if ($('cue').textContent!==cue) $('cue').textContent=cue;
+  $('cue').classList.toggle('count',t<700 && online && !paused);
+  for (const [tag,text] of [['strong',cue],['span',hint]]) {
+    const line=$('cue').querySelector(tag);
+    if (line.textContent!==text) line.textContent=text;
+  }
   const ready=p.charge===CAPACITY;
   const remaining=p.boost-Math.max(t,0);
-  const caption=remaining>0?`${(remaining/1000).toFixed(1)} 秒`:'冲刺';
+  const caption=remaining>0?`${(remaining/1000).toFixed(1)} 秒`:'超频';
   const label=$('boost').querySelector('span');
   if (label.textContent!==caption) label.textContent=caption;
-  $('boost').classList.toggle('ready',ready||remaining>0);
+  $('boost').classList.toggle('ready',ready);
+  $('boost').classList.toggle('active',remaining>0);
   [...$('charge').children].forEach((el,i)=>el.classList.toggle('full',i<p.charge));
   if (renderer.paint(state,t,now,force)) lastPaint = now;
 }
@@ -232,7 +248,7 @@ window.addEventListener('resize', redraw);
 requestAnimationFrame(frame);
 
 function volume() {
-  $('audio').setAttribute('aria-label',soundOn()?'关闭音效':'开启音效');
+  $('audio').setAttribute('aria-label',soundOn()?'关闭声音':'开启声音');
   $('audio').querySelector('use').setAttribute('href',soundOn()?'#sound':'#mute');
 }
 volume();
@@ -240,7 +256,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('button') && !e.target.closest('#audio') && !e.target.closest('.controls')) { unlock();play('click'); }
 },true);
 $('audio').onclick=()=>{toggle();volume();};
-$('help').onclick=()=>show('guide','飞行指南');
+$('help').onclick=()=>show('guide','玩法说明');
 $('dismiss').onclick=$('gotit').onclick=$('keep').onclick=hide;
 $('exit').onclick=()=>{
   $('warning').textContent=state.players.length===1?'本次练习将结束。':'比赛仍在进行，提前退出将判负。';

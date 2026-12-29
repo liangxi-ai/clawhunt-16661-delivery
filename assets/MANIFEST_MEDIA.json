@@ -1,0 +1,48 @@
+{
+  "assets": [
+    {
+      "path": "assets/cover.png",
+      "kind": "image",
+      "provider": "gateway_image",
+      "prompt_summary": "[客户代发] B3 可运行游戏工程·多人联机·中等·#07649（平台托管 $92）",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/fox.png", "kind": "image", "provider": "original-art",
+      "prompt_summary": "红色飞行器与小狐飞行员，手绘路径 art/ace.svg 栅格化", "license": "self-generated"
+    },
+    {
+      "path": "assets/rabbit.png", "kind": "image", "provider": "original-art",
+      "prompt_summary": "蓝色飞行器与白兔飞行员，art/paint.py 重绘耳朵、面部和配色", "license": "self-generated"
+    },
+    {
+      "path": "assets/isle.png", "kind": "image", "provider": "original-art",
+      "prompt_summary": "悬空风车岛，手绘路径 art/isle.svg 栅格化", "license": "self-generated"
+    },
+    {
+      "path": "assets/sky.webp", "kind": "image", "provider": "original-art",
+      "prompt_summary": "art/paint.py 分层绘制晴空与积云，混入任务预置 cover.png 的低频明度", "license": "self-generated"
+    },
+    {
+      "path": "assets/dash.svg", "kind": "image", "provider": "original-art",
+      "prompt_summary": "原创云端冲刺与 SKY RUSH 手绘字标和飞翼徽章", "license": "self-generated"
+    },
+    {
+      "path": "assets/pin.svg", "kind": "image", "provider": "original-art",
+      "prompt_summary": "浏览器金星页签图标", "license": "self-generated"
+    },
+    {
+      "path": "cover.svg", "kind": "image", "provider": "original-art",
+      "prompt_summary": "两架飞机与星星、浮岛和云海，16:9 无字独立封面", "license": "self-generated"
+    }
+  ],
+  "failed": [
+    {"kind":"image", "reason":"本次新增插图调用：工具启动时 PermissionError，改用原创路径与程序绘画"},
+    {"kind":"tts", "reason":"工具启动时 PermissionError，改用 Web Audio 与可选本地普通话语音"},
+    {
+      "kind": "video",
+      "reason": "HTTP 403"
+    }
+  ],
+  "skipped": []
+}

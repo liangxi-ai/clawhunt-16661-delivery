@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#369fed">
+  <title>云端冲刺 · Sky Rush</title>
+  <link rel="icon" href="/assets/pin.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9Q2 8 3 8H6L12 3Q14 2 14 4V20Q14 22 12 21L6 16H3Q2 16 2 15Z" stroke="none"/><path d="M17 8Q20 12 17 16M20 4Q26 12 20 20"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path fill="currentColor" d="M2 9Q2 8 3 8H6L12 3Q14 2 14 4V20Q14 22 12 21L6 16H3Q2 16 2 15Z" stroke="none"/><path d="M17 9L23 15M23 9L17 15"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path d="M6 8C6 1 18 1 18 8C18 12 12 12 12 15M12 20V20.2" stroke-width="3.5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5" stroke-width="3.2"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M10 4L2 12L10 20M3 12H22" stroke-width="3"/></symbol>
+    <symbol id="house" viewBox="0 0 28 28"><path fill="#3399ee" stroke="#184d94" d="M3 12L14 3L25 12H23V24H5V12Z"/><path d="M14 12V20M10 16H18" stroke="#fff" stroke-width="2.6"/></symbol>
+    <symbol id="door" viewBox="0 0 28 28"><path fill="#45c7b1" stroke="#126081" d="M12 4H24V24H12V20H19V8H12Z"/><path fill="#45c7b1" stroke="#126081" d="M2 12H9V8L16 14L9 20V16H2Z"/></symbol>
+    <symbol id="plane" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M1 10L22 2Q23 1 22 4L16 22L11 15L7 19L7 14L19 5L6 12Z"/></symbol>
+    <symbol id="race" viewBox="0 0 36 36"><g transform="skewX(-12) translate(6 0)"><path d="M4 32V4H29V23H4" fill="#fff9dc" stroke-width="3"/><path d="M4 4H12V10H4ZM20 4H28V10H20ZM12 10H20V16H12ZM4 16H12V22H4ZM20 16H28V22H20Z" fill="currentColor" stroke="none"/></g></symbol>
+    <symbol id="fast" viewBox="0 0 28 24"><path d="M3 4L10 12L3 20M15 4L22 12L15 20" stroke-width="5"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 1L3 14H11L10 23L21 9H13Z" fill="#fffab0"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="8" width="12" height="14" rx="2"/><path d="M5 16H3V2H15V4"/></symbol>
+    <symbol id="star" viewBox="0 0 80 80">
+      <defs><linearGradient id="sun" x2=".2" y2="1"><stop stop-color="#ffffb1"/><stop offset=".4" stop-color="#ffef47"/><stop offset="1" stop-color="#ff9817"/></linearGradient></defs>
+      <path fill="#ee7615" d="M33 10Q40 -2 47 10L55 24L72 27Q85 30 75 41L63 53L65 70Q65 81 53 75L39 68L23 75Q10 81 12 68L15 52L4 40Q-4 30 8 27L26 24Z"/>
+      <path fill="url(#sun)" d="M33 8Q40 -3 47 8L54 23L70 25Q82 28 73 37L60 49L62 65Q63 75 53 70L39 63L23 70Q11 76 14 64L17 49L5 38Q-4 28 8 25L26 23Z"/>
+      <path d="M12 30L27 28L38 10" fill="none" stroke="#ffffeb" stroke-width="6" stroke-linecap="round"/>
+    </symbol>
+  </svg>
+  <main id="world">
+    <div class="backdrop" aria-hidden="true"><img src="/assets/isle.png" class="isle near" alt=""><img src="/assets/isle.png" class="isle far" alt=""></div>
+    <div class="tools">
+      <div id="network" class="pill"><i></i><span id="online" role="status">连接中</span></div>
+      <button class="orb" id="exit" hidden aria-label="退出比赛"><svg><use href="#return"/></svg></button>
+      <button class="orb" id="audio" aria-label="关闭音效"><svg><use href="#sound"/></svg></button>
+      <button class="orb" id="help" aria-label="玩法说明"><svg><use href="#question"/></svg></button>
+    </div>
+    <section id="home" aria-label="飞行大厅">
+      <div class="illustration" aria-hidden="true">
+        <div class="trails"><i></i><i></i><i></i></div>
+        <img class="pilot rabbit" src="/assets/rabbit.png" alt="">
+        <img class="pilot fox" src="/assets/fox.png" alt="">
+        <svg class="sunstar one"><use href="#star"/></svg><svg class="sunstar two"><use href="#star"/></svg><svg class="sunstar three"><use href="#star"/></svg>
+        <i class="glint a"></i><i class="glint b"></i><i class="glint c"></i><i class="glint d"></i><i class="glint e"></i>
+      </div>
+      <div class="menu">
+        <h1><img src="/assets/dash.svg" alt="云端冲刺 Sky Rush"></h1>
+        <div class="actions">
+          <button class="btn primary" id="quick"><svg><use href="#race"/></svg>快速匹配<svg class="arrow"><use href="#fast"/></svg></button>
+          <div class="pair">
+            <button class="btn" id="create"><svg><use href="#house"/></svg>创建房间</button>
+            <button class="btn" id="join"><svg><use href="#door"/></svg>加入房间</button>
+          </div>
+          <button id="practice"><svg><use href="#plane"/></svg>单人练习</button>
+        </div>
+      </div>
+    </section>
+    <section id="game" hidden aria-label="飞行赛道">
+      <canvas id="flight" aria-label="五条航道，左右方向键切换，空格冲刺"></canvas>
+      <div id="scores"><div class="score pill"><img alt=""><b></b><strong></strong></div><div id="clock" class="pill"></div><div class="score pill"><img alt=""><b></b><strong></strong></div></div>
+      <div class="controls">
+        <button class="orb" id="left" aria-label="向左"><svg><use href="#return"/></svg></button>
+        <button class="btn" id="boost" aria-label="冲刺"><svg><use href="#bolt"/></svg><span>冲刺</span><div id="charge"><i></i><i></i><i></i></div></button>
+        <button class="orb" id="right" aria-label="向右"><svg><use href="#return"/></svg></button>
+      </div>
+      <div id="cue" hidden aria-live="polite"></div>
+    </section>
+    <div id="version">v1.0.0</div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+  <dialog id="modal" aria-labelledby="heading">
+    <button class="orb" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+    <h2 id="heading"></h2>
+    <section id="guide" hidden>
+      <p>两人同飞 60 秒，得分高者胜。</p>
+      <div class="lesson"><svg><use href="#star"/></svg><span><b>收集星星</b>每颗 10 分，连续收集最高 20 分。空过会断连。</span></div>
+      <div class="lesson"><i class="hoop"></i><span><b>穿环蓄力</b>每环 5 分。集满 3 环可冲刺 3.3 秒，星星翻倍，免疫雷云。</span></div>
+      <div class="lesson"><i class="royal"></i><span><b>争夺王冠星</b>独得 60 分，同时拾取则平分。仅一人冲刺时，冲刺方独得。</span></div>
+      <div class="lesson"><i class="thunder"></i><span><b>避开雷云</b>撞上扣 15 分并断连。后半程雷云增多，航速逐步提高。</span></div>
+      <p class="tip">左右滑动或按 ← → 换道，点冲刺或按空格释放。</p>
+      <button class="btn primary" id="gotit">知道了</button>
+    </section>
+    <form id="enter" hidden>
+      <label for="code">输入好友的 6 位房间号</label>
+      <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+      <div id="error" role="alert"></div>
+      <button class="btn primary">加入房间</button>
+    </form>
+    <section id="waiting" hidden>
+      <img src="/assets/fox.png" alt="" class="mini">
+      <div id="invite"><p>邀请好友输入房间号</p><button id="copyCode" title="复制房间号"><span></span><svg><use href="#copy"/></svg></button></div>
+      <p id="searching">正在寻找另一位飞行员…</p>
+      <p id="elapsed"></p>
+      <button class="btn" id="cancel">取消匹配</button>
+    </section>
+    <section id="result" hidden>
+      <p id="outcome"></p><div id="standings"></div><p class="tip" id="stats"></p>
+      <button class="btn primary" id="again">再来一局</button><button id="back" class="text">返回大厅</button>
+    </section>
+    <section id="confirm" hidden>
+      <p id="warning"></p><button class="btn primary" id="keep">继续飞行</button><button id="quit" class="text">退出比赛</button>
+    </section>
+  </dialog>
+</body>
+</html>

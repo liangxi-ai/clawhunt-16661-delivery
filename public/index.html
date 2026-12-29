@@ -3,79 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#080a1c">
-  <title>霓虹航道 · NEON DRIFT</title>
+  <meta name="theme-color" content="#111315">
+  <title>暮海疾风 · APEX HORIZON</title>
   <link rel="icon" href="/assets/pin.svg">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.mjs"></script>
 </head>
 <body>
   <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9H7L13 4V20L7 15H3Z"/><path d="M17 9Q19 12 17 15M20 6Q24 12 20 18"/></symbol>
-    <symbol id="mute" viewBox="0 0 24 24"><path fill="currentColor" d="M3 9H7L13 4V20L7 15H3Z"/><path d="M17 9L22 15M22 9L17 15"/></symbol>
-    <symbol id="question" viewBox="0 0 24 24"><path d="M7 8.500C7 2.5 17 2.5 17 8.500C17 12 12 12 12 15.500M12 20V20.1"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></symbol>
-    <symbol id="return" viewBox="0 0 24 24"><path d="M14 5L7 12L14 19"/></symbol>
-    <symbol id="leave" viewBox="0 0 24 24"><path d="M10 4H4V20H10M9 12H21M16 7L21 12L16 17"/></symbol>
-    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2L4 14H11L10 22L20 9H13Z"/></symbol>
-    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16H3V3H16V4"/></symbol>
-    <symbol id="crystal" viewBox="0 0 24 24"><path fill="#0c5b52" stroke="#8dffc4" d="M12 1.500L18.5 10L12 22.500L5.5 10Z"/><path fill="#c9ffe4" stroke="none" d="M12 3V21L6.5 10Z"/></symbol>
-    <symbol id="warp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="#35e4ff" stroke-width="2.5"/><path stroke="#fff" d="M8 12L12 8L16 12M8 16.500L12 12.500L16 16.5"/></symbol>
-    <symbol id="crown" viewBox="0 0 24 24"><path fill="#ffd777" stroke="#fff4cf" stroke-width="1" d="M4 19L2.5 7L8 12L12 4L16 12L21.5 7L20 19Z"/></symbol>
-    <symbol id="mine" viewBox="0 0 24 24"><path fill="#ff9db7" stroke="none" d="M12 0L14.5 5.500H9.500ZM12 24L14.5 18.500H9.500ZM1.6 6L7.6 6.600L5.1 10.900ZM22.4 6L16.4 6.600L18.9 10.900ZM1.6 18L5.1 13.100L7.6 17.400ZM22.4 18L18.9 13.100L16.4 17.400Z"/><circle cx="12" cy="12" r="7" fill="#2a0720" stroke="#ff4d7d"/><path fill="#fff" stroke="none" d="M13.5 7L8.5 13H11.500L10.5 17L15.5 11H12.500Z"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 9Q18 12 16 15M19 6.500Q22.5 12 19 17.500"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 9.500L21 14.500M21 9.500L16 14.500"/></symbol>
+    <symbol id="question" viewBox="0 0 24 24"><path d="M8 9C8 4 16 4 16 9C16 12 12 12 12 15M12 18.500V19"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M14.5 5L7.5 12L14.5 19"/></symbol>
+    <symbol id="leave" viewBox="0 0 24 24"><path d="M10 5H5V19H10M10 12H20M16 8L20 12L16 16"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><path d="M8 8H20V20H8ZM5 16H4V4H16V5"/></symbol>
+    <symbol id="prism" viewBox="0 0 24 24"><path d="M12 2L17.5 9V14L12 22L6.5 14V9ZM6.5 9L10 11H14L17.5 9M10 11L12 22L14 11M10 11L12 2L14 11"/></symbol>
+    <symbol id="arch" viewBox="0 0 24 24"><path d="M3 20V12Q3 4 12 4Q21 4 21 12V20H17.5V12.500Q17.5 7.500 12 7.500Q6.500 7.500 6.500 12.500V20Z"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="M12 19L2 9L4 7.500L12 13L20 7.500L22 9ZM12 11L6 5.500L7.500 4L12 7L16.500 4L18 5.500Z"/></symbol>
+    <symbol id="mine" viewBox="0 0 24 24"><path d="M2 15L6 10H18L22 15L18 18H6ZM6 10L8.500 13.500H15.500L18 10M8.500 13.500L6 18M15.500 13.500L18 18"/></symbol>
   </svg>
   <main id="world">
-    <div class="backdrop" aria-hidden="true"></div>
-    <section id="home" aria-label="竞速大厅">
-      <div class="hero" aria-hidden="true">
-        <div class="ship aurora"><img src="/assets/ship_aurora.png" alt=""></div>
-        <div class="ship crimson"><img src="/assets/ship_crimson.png" alt=""></div>
-      </div>
-      <div class="menu">
-        <h1><img src="/assets/dash.svg" alt="霓虹航道 NEON DRIFT"></h1>
-        <div class="actions glass">
-          <button class="btn primary" id="quick">快速匹配</button>
-          <div class="pair">
-            <button class="btn" id="create">创建房间</button>
-            <button class="btn" id="join">加入房间</button>
-          </div>
-          <button class="text" id="practice">单人练习</button>
-        </div>
+    <canvas id="flight" aria-label="临海高速实时画面，五条车道，左右方向键换道，空格超频"></canvas>
+    <section id="home" aria-label="大厅">
+      <h1>暮海疾风<span>APEX HORIZON</span></h1>
+      <p>黄昏的临海高速，两台悬浮 GT，六十秒分胜负。</p>
+      <div class="actions">
+        <button class="btn primary" id="quick">快速匹配</button>
+        <button class="btn" id="create">创建房间</button>
+        <button class="btn" id="join">加入房间</button>
+        <button class="btn" id="practice">单人练习</button>
       </div>
     </section>
-    <section id="game" hidden aria-label="竞速赛道">
-      <canvas id="flight" aria-label="五条航道，左右方向键切换，空格超频冲刺"></canvas>
-      <div id="scores">
-        <div class="score glass"><img alt=""><div><b></b><strong></strong></div><svg><use href="#crown"/></svg></div>
-        <div id="clock" class="glass"></div>
-        <div class="score glass"><img alt=""><div><b></b><strong></strong></div><svg><use href="#crown"/></svg></div>
+    <section id="game" hidden aria-label="比赛">
+      <div id="progress"><i></i></div>
+      <div id="scores" class="panel">
+        <div class="score ivory"><b></b><strong></strong></div>
+        <div id="clock"></div>
+        <div class="score titanium"><b></b><strong></strong></div>
       </div>
+      <div id="callouts" aria-hidden="true"></div>
+      <div id="combo" hidden><span>连击</span><strong></strong></div>
       <div class="controls">
-        <button class="orb glass" id="left" aria-label="向左"><svg><use href="#return"/></svg></button>
-        <button class="glass" id="boost" aria-label="超频冲刺"><svg><use href="#bolt"/></svg><span>超频</span><div id="charge"><i></i><i></i><i></i></div></button>
-        <button class="orb glass" id="right" aria-label="向右"><svg><use href="#return"/></svg></button>
+        <button class="square panel" id="left" aria-label="向左换道"><svg><use href="#return"/></svg></button>
+        <button class="panel" id="boost" aria-label="超频推进"><span>超频</span><div id="charge"><i></i><i></i><i></i></div></button>
+        <button class="square panel" id="right" aria-label="向右换道"><svg><use href="#return"/></svg></button>
       </div>
       <div id="cue" hidden aria-live="polite"><strong></strong><span></span></div>
     </section>
     <div class="tools">
-      <div id="network" class="glass"><i></i><span id="online" role="status">连接中</span></div>
-      <button class="orb glass" id="exit" hidden aria-label="退出比赛"><svg><use href="#leave"/></svg></button>
-      <button class="orb glass" id="audio" aria-label="关闭声音"><svg><use href="#sound"/></svg></button>
-      <button class="orb glass" id="help" aria-label="玩法说明"><svg><use href="#question"/></svg></button>
+      <div id="network"><i></i><span id="online" role="status">连接中</span></div>
+      <button class="square panel" id="exit" hidden aria-label="退出比赛"><svg><use href="#leave"/></svg></button>
+      <button class="square panel" id="audio" aria-label="关闭声音"><svg><use href="#sound"/></svg></button>
+      <button class="square panel" id="help" aria-label="玩法说明"><svg><use href="#question"/></svg></button>
     </div>
-    <div id="version">v1.1.0</div>
-    <div id="toast" class="glass" role="status" hidden></div>
+    <div id="version">v2.0.0</div>
+    <div id="toast" class="panel" role="status" hidden></div>
   </main>
-  <dialog id="modal" class="glass" aria-labelledby="heading">
-    <button class="orb" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  <dialog id="modal" class="panel" aria-labelledby="heading">
+    <button class="square" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
     <h2 id="heading"></h2>
     <section id="guide" hidden>
-      <p>两人同场竞速 60 秒，得分高者胜。</p>
-      <div class="lesson"><svg><use href="#crystal"/></svg><span><b>收集星晶</b>每颗 10 分，连续收集最高 20 分。空过会断连。</span></div>
-      <div class="lesson"><svg><use href="#warp"/></svg><span><b>穿越超频环</b>每环 5 分。集满 3 环可冲刺 3.3 秒，星晶得分翻倍，免疫 EMP 雷。</span></div>
-      <div class="lesson"><svg><use href="#crown"/></svg><span><b>争夺王冠</b>独得 60 分，同时拾取则平分。仅一人冲刺时，冲刺方独得。</span></div>
-      <div class="lesson"><svg><use href="#mine"/></svg><span><b>避开 EMP 雷</b>撞上扣 15 分并断连。后半程雷区加密，航速逐步提高。</span></div>
-      <p class="tip">左右滑动或按 ← → 换道，点超频或按空格冲刺。</p>
+      <p>两人同场 60 秒，得分高者胜。</p>
+      <div class="lesson"><svg><use href="#prism"/></svg><span><b>琥珀棱镜</b>每枚 10 分，连续收集最高 20 分。漏过一波，连击清零。</span></div>
+      <div class="lesson"><svg><use href="#arch"/></svg><span><b>超频拱门</b>每座 5 分。穿过 3 座可超频 3.3 秒，棱镜得分翻倍，并抵消 EMP 雷。</span></div>
+      <div class="lesson"><svg><use href="#chevron"/></svg><span><b>领航标</b>独得 60 分，同时到达则平分。仅一人超频时，由超频方独得。</span></div>
+      <div class="lesson"><svg><use href="#mine"/></svg><span><b>EMP 雷</b>撞上扣 15 分，连击清零。后半程数量加倍，节奏逐步加快。</span></div>
+      <p class="tip">左右滑动或按 ← → 换道，点超频或按空格释放。</p>
       <button class="btn primary" id="gotit">知道了</button>
     </section>
     <form id="enter" hidden>
@@ -85,18 +79,17 @@
       <button class="btn primary">加入房间</button>
     </form>
     <section id="waiting" hidden>
-      <img src="/assets/ship_crimson.png" alt="" class="mini">
-      <div id="invite"><p>邀请好友输入房间号</p><button id="copyCode" title="复制房间号"><span></span><svg><use href="#copy"/></svg></button></div>
+      <div id="invite"><p>把房间号发给好友</p><button id="copyCode" title="复制房间号"><span></span><svg><use href="#copy"/></svg></button></div>
       <p id="searching">正在寻找对手…</p>
       <p id="elapsed"></p>
       <button class="btn" id="cancel">取消匹配</button>
     </section>
     <section id="result" hidden>
       <p id="outcome"></p><div id="standings"></div><p class="tip" id="stats"></p>
-      <button class="btn primary" id="again">再来一局</button><button id="back" class="text">返回大厅</button>
+      <button class="btn primary" id="again">再来一局</button><button id="back" class="btn">返回大厅</button>
     </section>
     <section id="confirm" hidden>
-      <p id="warning"></p><button class="btn primary" id="keep">继续比赛</button><button id="quit" class="text">退出比赛</button>
+      <p id="warning"></p><button class="btn primary" id="keep">继续比赛</button><button id="quit" class="btn">退出比赛</button>
     </section>
   </dialog>
 </body>

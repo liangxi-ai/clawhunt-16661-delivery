@@ -5,7 +5,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 // Node has no Web Audio, so this records what the real module schedules on a
 // controllable clock. Clip lengths approximate the bundled recordings.
-const LENGTHS = { start: 3.67, boost: 1.42, combo: 2.09, lead: 1.99, win: 2.23 };
+const LENGTHS = { start: 2.78, boost: 1.8, combo: 1.9, lead: 1.92, win: 1.92 };
 const spoken = [];
 let context, oscillators = 0, loads = [];
 
@@ -50,10 +50,13 @@ function visibility(hidden) {
   document.hidden = hidden;
   document.dispatchEvent(new Event('visibilitychange'));
 }
-async function scheduled(ms = 90) {
+// Listens for more than one beat, because the arrangement leaves rests between notes.
+async function scheduled() {
   const before = oscillators;
-  context.currentTime += .12;
-  await wait(ms);
+  for (let i = 0; i < 8; i++) {
+    context.currentTime += .12;
+    await wait(35);
+  }
   return oscillators - before;
 }
 
@@ -85,10 +88,11 @@ test('voiceovers load from the package and never stack', async () => {
   assert.equal(spoken.at(-1), 'win');
 });
 
-test('synthwave loop runs only while racing, visible and unmuted', async t => {
-  t.after(() => audio.setRacing(false));
-  assert.equal(await scheduled(), 0);
+test('house soundtrack plays in lobby and race, but never while hidden or muted', async t => {
+  t.after(() => { if (audio.soundOn()) audio.toggle(); });
+  assert.ok(await scheduled() > 0, 'the lounge bed starts with the first tap');
   audio.setRacing(true);
+  audio.setPace(1);
   assert.ok(await scheduled() > 0);
 
   visibility(true);
@@ -113,6 +117,4 @@ test('synthwave loop runs only while racing, visible and unmuted', async t => {
   await wait(5);
   assert.ok(await scheduled() > 0);
 
-  audio.setRacing(false);
-  assert.equal(await scheduled(), 0);
 });

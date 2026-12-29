@@ -4,77 +4,49 @@
       "path": "assets/cover.png",
       "kind": "image",
       "provider": "agnes_ai",
-      "prompt_summary": "午夜赛博都市主视觉：绯红与极光双悬浮赛车在霓虹航道上对峙，居中裁切并缩放为 1280×720",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/sky.webp",
-      "kind": "image",
-      "provider": "agnes_ai",
-      "prompt_summary": "深紫午夜天际线、极光与高架光轨，大厅和赛道共用背景，1312×736",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/ship_crimson.png",
-      "kind": "image",
-      "provider": "agnes_ai",
-      "prompt_summary": "1P 绯红琥珀悬浮赛车，双离子喷口，透明底",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/ship_aurora.png",
-      "kind": "image",
-      "provider": "agnes_ai",
-      "prompt_summary": "2P 青紫极光悬浮赛车，双侧推进舱，透明底",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/vo_start.mp3",
-      "kind": "audio",
-      "provider": "local_voice",
-      "prompt_summary": "开赛播报：引擎全开，三、二、一，出发！",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/vo_boost.mp3",
-      "kind": "audio",
-      "provider": "local_voice",
-      "prompt_summary": "冲刺播报：超频冲刺启动！",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/vo_combo.mp3",
-      "kind": "audio",
-      "provider": "local_voice",
-      "prompt_summary": "连击播报：连击爆表，势不可挡！",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/vo_lead.mp3",
-      "kind": "audio",
-      "provider": "local_voice",
-      "prompt_summary": "反超播报：漂亮反超，抢下领航！",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/vo_win.mp3",
-      "kind": "audio",
-      "provider": "local_voice",
-      "prompt_summary": "胜利播报：冲线夺冠，完美漂移！",
-      "license": "self-generated"
-    },
-    {
-      "path": "assets/dash.svg",
-      "kind": "image",
-      "provider": "original-art",
-      "prompt_summary": "霓虹航道 NEON DRIFT 字标：中文轮廓取自 Noto Sans CJK SC Bold（SIL OFL 1.1）并加工，英文为自绘灯管笔画",
+      "prompt_summary": "黄昏海岸公路主视觉：象牙白与国际橙、拉丝钛与钴蓝两台悬浮 GT 并排行驶于湿润沥青路面，1280×720",
       "license": "self-generated"
     },
     {
       "path": "assets/pin.svg",
       "kind": "image",
       "provider": "original-art",
-      "prompt_summary": "发光六边形与航标箭头，浏览器页签图标",
+      "prompt_summary": "石墨底几何赛事标识：象牙白折线与国际橙横切面，无渐变与滤镜",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_start.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "开赛：航道净空，倒计时结束，推进。",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_boost.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "超频：超频推进已激活。",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_combo.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "连击：节奏完美，保持领航线。",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_lead.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "反超：内线超车，取得领跑。",
+      "license": "self-generated"
+    },
+    {
+      "path": "assets/vo_win.mp3",
+      "kind": "audio",
+      "provider": "local_voice",
+      "prompt_summary": "获胜：冲线，很漂亮的一局。",
       "license": "self-generated"
     }
   ],

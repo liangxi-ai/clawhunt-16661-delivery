@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readdir } from 'node:fs/promises';
 import { createServer } from '../server.mjs';
 import { COUNTDOWN, DURATION } from '../public/rules.mjs';
 
@@ -77,7 +78,7 @@ test('web delivery serves every client dependency and no private project files',
   const ids=Array.from(html.matchAll(/\bid="([^"]+)"/g),m=>m[1]);
   assert.equal(ids.length,new Set(ids).size,'DOM identifiers must be unique');
   for(const [,ref] of html.matchAll(/href="#([^"]+)"/g)) assert.ok(ids.includes(ref));
-  for (const resource of ['app.mjs','style.css','rules.mjs','flight.mjs','fx.mjs','icons.mjs','audio.mjs','assets/sky.webp','assets/ship_crimson.png','assets/ship_aurora.png','assets/pin.svg','assets/dash.svg',
+  for (const resource of ['style.css','assets/pin.svg',...(await readdir(new URL('../public/', import.meta.url))).filter(name=>name.endsWith('.mjs')),
     ...['start','boost','combo','lead','win'].map(name=>`assets/vo_${name}.mp3`)]) {
     const res=await fetch(`${url}/${resource}`);
     assert.equal(res.status,200,resource);

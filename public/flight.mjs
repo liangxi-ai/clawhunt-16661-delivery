@@ -1,288 +1,170 @@
-import { BOOST, CAPACITY, DURATION, FLIGHT, LANES, LEAD, position } from './rules.mjs';
+import { CAPACITY, LEAD, position } from './rules.mjs';
+import { LANE_WIDTH, add, clamp, distance, dot, lateral, lerp3, look, mix, place, smooth, spring, sub } from './spline3d.mjs';
+import { NOZZLES, WINGTIPS } from './meshes3d.mjs';
+import { effects } from './effects3d.mjs';
+import { stage } from './webgl2.mjs';
+import { sketch } from './canvas2d.mjs';
 import { play } from './audio.mjs';
-import { effects } from './fx.mjs';
-import { HUES, crownMark, icon, neon, trace } from './icons.mjs';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const HORIZON = .27; // style.css aligns the skyline with the same fraction of the viewport
-const DEPTH = 2.6;
-const SQUASH = .66;
-const TINTS = { boost: '#ffc24a', shield: '#35e4ff', split: HUES.crown, lost: '#ff8fa8', ...HUES };
-const TIPS = { lost: '被抢先', shield: '护盾抵消', storm: 'EMP 命中', boost: '超频冲刺！', split: '平分王冠', crown: '夺得王冠' };
+const CRUISE = 30;
+const HOVER = .34;
+const srgb = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
-// pose turns the side-view art nose-up; nozzles are fractions of the sprite size.
-const SHIPS = [
-  { src: '/assets/ship_crimson.png', pose: -1.45, nozzles: [[.185, .34], [.255, .44]], flame: '#ff8a24', hot: '#fff0b8' },
-  { src: '/assets/ship_aurora.png', pose: -1.57, nozzles: [[.15, .16], [.15, .85]], flame: '#8c5cff', hot: '#b8f6ff' }
+const LIVERIES = [
+  { base: srgb('#F2EDE4'), stripe: srgb('#E05324'), metallic: 0 },
+  { base: srgb('#C8D0D8'), stripe: srgb('#1E78B4'), metallic: 1 }
 ];
+const TINTS = { star: [1, .56, .16], ring: [1, .9, .74], crown: [1, .7, .28], split: [1, .7, .28], storm: [1, .2, .12],
+  boost: [1, .84, .64], shield: [.9, .92, 1] };
+const TIPS = { lost: '领航标被抢先', shield: 'EMP 已抵消', storm: 'EMP 命中', boost: '超频推进', split: '平分领航标', crown: '夺得领航标' };
+const TONE = { storm: 'warn', lost: 'warn', boost: 'accent', crown: 'accent' };
 
-const wrap = (n, size) => ((n % size) + size) % size;
-const scaleAt = z => 1 / (1 + (1 - z) * DEPTH);
-
-export function track(canvas, redraw) {
-  const c = canvas.getContext('2d');
-  const fx = effects(c, reduced);
-  const sprites = SHIPS.map(({ src }) => {
-    const image = new Image();
-    image.onload = redraw;
-    image.src = src;
-    return image;
-  });
-  let w, h, top, bottom, laneWidth, plane, ratio, floor;
-  let played = new Set(), banks = [0, 0], anchors = [], trailing = false, shake = 0, freeze = 0, last = 0;
+/** Turns authoritative race packets into one 3D scene and hands it to a renderer. */
+export function track(canvas, announce) {
+  const renderer = stage(canvas) ?? sketch(canvas);
+  const fx = effects(reduced);
+  const cars = [0, 1].map(() => ({ side: { x: 0, v: 0 }, roll: { x: 0, v: 0 }, yaw: { x: 0, v: 0 }, drive: { x: 0, v: 0 }, hit: -1e9 }));
+  const rig = { side: { x: 0, v: 0 }, rush: { x: 0, v: 0 }, bank: { x: 0, v: 0 } };
+  let w, h, played = new Set(), passed = new Map(), trailing = false, shake = 0, freeze = 0, last = 0, roll = 900;
+  let quality = 1, slow = 0, quick = 0, patience = 600;
 
   function resize() {
     w = canvas.clientWidth; h = canvas.clientHeight;
     if (!w || !h) return;
-    ratio = Math.min(devicePixelRatio, 2);
-    // Even assigning the same dimensions erases the backing store.
+    const ratio = Math.min(devicePixelRatio, 2) * quality;
     const width = Math.round(w * ratio), height = Math.round(h * ratio);
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    top = h * HORIZON;
-    laneWidth = Math.min(w * .98, h * 1.45, 1280) / LANES;
-    plane = Math.min(laneWidth * .97, h * .178, 168);
-    const controlsTop = canvas.parentElement.querySelector('.controls').getBoundingClientRect().top;
-    bottom = controlsTop - plane * .68 - (h < 540 ? 8 : 18);
-    floor = (h + 16 - top) / (bottom - top);
   }
 
-  const xAt = (lane, s = 1) => w / 2 + (lane - 2) * laneWidth * s;
-  const yAt = s => top + (bottom - top) * s;
+  /** Trades resolution for frame rate on modest GPUs, one step at a time. */
+  function adapt(dt) {
+    // Hidden tabs repaint from sparse snapshots, which says nothing about the GPU.
+    if (!renderer.adaptive || dt <= 0 || document.hidden) return;
+    slow = dt > 60 ? slow + 4 : dt > 24 ? slow + 1 : Math.max(0, slow - 2);
+    quick = dt < 20 ? quick + 1 : 0;
+    if (slow > 24 && quality > .5) { quality = Math.max(.5, quality * .82); slow = 0; patience *= 2; resize(); }
+    else if (quick > patience && quality < 1) { quality = Math.min(1, quality / .82); quick = 0; resize(); }
+  }
 
   function reset() {
     resize();
     fx.clear();
-    played.clear();
-    banks = [0, 0]; anchors = []; trailing = false; shake = 0; freeze = 0;
+    played.clear(); passed.clear();
+    trailing = false; shake = 0; freeze = 0;
+    for (const car of cars) {
+      for (const key of ['side', 'roll', 'yaw', 'drive']) car[key] = { x: 0, v: 0 };
+      car.hit = -1e9;
+    }
+    for (const key of Object.keys(rig)) rig[key] = { x: 0, v: 0 };
   }
 
-  function fade(y0, y1, ...stops) {
-    const g = c.createLinearGradient(0, y0, 0, y1);
-    stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color));
-    return g;
+  function pose(s, side, height, { roll: lean = 0, yaw = 0, pitch = 0, scale = 1 } = {}) {
+    const f = place(s, side, height);
+    const turn = (a, b, angle) => [add(a.map(n => n * Math.cos(angle)), b, Math.sin(angle)), add(b.map(n => n * Math.cos(angle)), a, -Math.sin(angle))];
+    let { right, up } = f, back = f.forward.map(n => -n);
+    [back, right] = turn(back, right, yaw);
+    [up, back] = turn(up, back, pitch);
+    [right, up] = turn(right, up, lean);
+    const k = Array.isArray(scale) ? scale : [scale, scale, scale];
+    return { model: [...right.map(n => n * k[0]), 0, ...up.map(n => n * k[1]), 0, ...back.map(n => n * k[2]), 0, ...f.p, 1],
+      up: f.up, ground: add(f.p, f.up, -height), p: f.p, forward: f.forward };
   }
 
-  function strip(from, to, near, far = 0) {
-    trace(c, [[xAt(from, far), yAt(far)], [xAt(to, far), yAt(far)], [xAt(to, near), yAt(near)], [xAt(from, near), yAt(near)]]);
+  function vehicle(scene, i, s, seconds, now, dt, gap = 0) {
+    const car = cars[i], speed = car.side.v;
+    spring(car.roll, clamp(-speed * .016, -.3, .3), 15, dt);
+    spring(car.yaw, clamp(-speed * .0105, -.2, .2), 13, dt);
+    const drive = clamp(car.drive.x), jolt = clamp(1 - (now - car.hit) / 520);
+    const heave = reduced ? 0 : Math.sin(seconds * 2.3 + i * 2) * .035 + Math.sin(seconds * 5.1 + i) * .012;
+    const shudder = reduced ? 0 : jolt * Math.sin(now * .055) * .16;
+    const lift = HOVER + heave + drive * .06 + jolt * .22;
+    const body = pose(s + gap, car.side.x, lift, { roll: car.roll.x + shudder, yaw: car.yaw.x + shudder * .4, pitch: drive * .022 - jolt * .05 });
+    const state = [drive, jolt, seconds, LIVERIES[i].metallic];
+    scene.objects.push({ mesh: 'craft', ...body, state, ...LIVERIES[i] });
+    scene.crafts.push({ contact: body.ground, lift, forward: body.forward, drive });
+
+    const m = body.model, at = (x, y, z) => [0, 1, 2].map(k => m[k] * x + m[4 + k] * y + m[8 + k] * z + m[12 + k]);
+    const flicker = reduced ? 1 : .92 + .08 * Math.sin(now * .061 + i * 3);
+    for (const [x, y, z] of NOZZLES) scene.jets.push({ from: at(x, y, z), to: at(x, y, z + (1 + drive * 3) * flicker), drive });
+    if (!reduced && dt > 0) fx.trace(i, s + gap, car.side.x, lift, drive * .07 + Math.min(.1, Math.abs(speed) * .005));
+    return body;
   }
 
-  function rail(lane, color, width, alpha) {
-    c.globalAlpha = alpha;
-    trace(c, [[xAt(lane, .01), yAt(.01)], [xAt(lane, floor), yAt(floor)]], false);
-    neon(c, color, width);
+  function item(scene, kind, s, lane, seconds, grow) {
+    const side = lateral(lane), phase = lane * 1.7 + s * .05, time = reduced ? 0 : seconds;
+    const options = {
+      star: [1.42 + Math.sin(time * 2.2 + phase) * .1, { yaw: time * 1.5 + phase, roll: .16, scale: 1.15 * grow }],
+      ring: [0, { scale: [1.02 * grow, grow, grow] }],
+      storm: [.03, { yaw: time * .5 + phase, scale: grow }],
+      crown: [1.35 + Math.sin(time * 1.8) * .1, { yaw: Math.sin(time * 1.3) * .55, scale: 1.12 * grow }]
+    }[kind];
+    scene.objects.push({ mesh: kind, ...pose(s, side, ...options), state: [0, 0, seconds, 0] });
   }
 
-  function road(time, target, boosting) {
-    c.fillStyle = fade(top, h, '#130d33', '#090a20', '#05060f');
-    c.fillRect(-16, top, w + 32, h - top + 16);
-
-    c.fillStyle = fade(top, top + (h - top) * .16, '#a46bff66', '#a46bff00');
-    c.fillRect(-16, top, w + 32, (h - top) * .16);
-
-    // Marks sit at 1/scale depth, so they move exactly with the oncoming items.
-    const travel = time * DEPTH / LEAD, nearest = 1 / floor;
-    const marks = (gap, count, speed = 1) =>
-      Array.from({ length: count }, (_, i) => nearest + wrap(i * gap - travel * speed, gap * count));
-
-    c.strokeStyle = '#6a4dff';
-    c.lineWidth = 1;
-    for (const depth of marks(.4, 22)) {
-      const s = 1 / depth;
-      c.globalAlpha = Math.min(.55, s);
-      trace(c, [[-16, yAt(s)], [w + 16, yAt(s)]], false);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    strip(-.5, 4.5, floor);
-    c.fillStyle = fade(top, h, '#1a1740', '#0b0e28', '#080a1c');
-    c.fill();
-
-    strip(target - .5, target + .5, floor);
-    c.fillStyle = fade(top, h, '#35e4ff00', boosting ? '#ffc24a3d' : '#35e4ff30', boosting ? '#ffc24a14' : '#35e4ff10');
-    c.fill();
-
-    c.strokeStyle = '#7f8cff';
-    for (const depth of marks(.55, 14)) {
-      const s = 1 / depth;
-      c.globalAlpha = Math.min(.34, s * .5);
-      c.lineWidth = Math.max(1, 3 * s);
-      trace(c, [[xAt(-.5, s), yAt(s)], [xAt(4.5, s), yAt(s)]], false);
-      c.stroke();
-    }
-
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    for (let i = 1; i < LANES; i++) rail(i - .5, '#4a6cff', 1.3, .6);
-    rail(-.5, HUES.ring, 3.2, 1);
-    rail(4.5, '#ff9a2e', 3.2, 1);
-
-    const pulses = marks(1.25, 7, 2.4);
-    for (let i = 0; i <= LANES; i++) {
-      const edge = i === 0 || i === LANES;
-      for (const depth of pulses) {
-        const s0 = 1 / (depth + .3), s1 = 1 / depth;
-        c.globalAlpha = Math.min(1, s1 * 1.6) * (edge ? 1 : .6);
-        trace(c, [[xAt(i - .5, s0), yAt(s0)], [xAt(i - .5, s1), yAt(s1)]], false);
-        c.strokeStyle = '#eafcff';
-        c.lineWidth = Math.max(1, (edge ? 6 : 3) * s1);
-        c.stroke();
-      }
-    }
-
-    for (const depth of marks(1.3, 6)) {
-      const s = 1 / depth, height = laneWidth * 1.15 * s;
-      for (const [lane, color] of [[-.95, HUES.ring], [4.95, '#ff9a2e']]) {
-        c.globalAlpha = Math.min(.9, s * 1.5);
-        trace(c, [[xAt(lane, s), yAt(s)], [xAt(lane, s), yAt(s) - height]], false);
-        neon(c, color, Math.max(.7, 3 * s));
-      }
-    }
-    c.restore();
+  function chase(s) {
+    const tall = h > w, side = rig.side.x, rush = rig.rush.x;
+    const back = tall ? 11.4 : 9.2, height = tall ? 5.4 : 3.7;
+    const seat = place(s - back - rush * 1.1, side * (tall ? .98 : .84), height - rush * .2);
+    const ahead = place(s + (tall ? 9 : 24), side * (tall ? .98 : .68), tall ? 1.6 : .7);
+    return { eye: seat.p, target: ahead.p, roll: rig.bank.x, fov: (tall ? 1.08 : .86) + rush * .17, shift: [0, tall ? .14 : .14] };
   }
 
-  function speedlines(time, strength) {
-    c.save();
-    c.globalCompositeOperation = 'lighter';
-    c.strokeStyle = '#bdf3ff';
-    const reach = Math.hypot(w, h) * .62;
-    for (let i = 0; i < 34; i++) {
-      const angle = i * 2.399, start = .34 + wrap(i * .37 + time / 330, 1) * .66;
-      const x = Math.cos(angle), y = Math.sin(angle);
-      c.globalAlpha = strength * (start - .25) * .95;
-      c.lineWidth = 1 + start * 1.6;
-      trace(c, [[w / 2 + x * reach * start, top + y * reach * start],
-        [w / 2 + x * reach * (start + .13), top + y * reach * (start + .13)]], false);
-      c.stroke();
-    }
-    c.restore();
+  /** Slow tracking shot beside the formation, drifting so the light keeps moving. */
+  function showcase(s, seconds, solo) {
+    const tall = h > w, sway = reduced ? 0 : seconds * .11;
+    const angle = (tall ? 2.86 : 2.6) + Math.sin(sway) * .1, radius = (solo ? 10.2 : tall ? 12.8 : 13) + Math.sin(sway * .7) * .5;
+    const focus = place(s, 0, .75), f = focus;
+    const eye = add(add(add(f.p, f.forward, Math.cos(angle) * radius), f.right, -Math.sin(angle) * radius), f.up, tall ? 3.2 : 1.9);
+    return { eye, target: focus.p, roll: 0, fov: tall ? .92 : .62, shift: tall ? [0, h < 700 ? .4 : .1] : [.36, -.1] };
   }
 
-  function flame(x, y, size, ship, time, boosting) {
-    const flicker = reduced ? 1 : .86 + .14 * Math.sin(time * .09 + x);
-    const length = size * (boosting ? .62 : .34) * flicker, width = size * (boosting ? .062 : .046);
-    for (const [k, color] of [[1.7, ship.flame + '66'], [1, ship.flame], [.45, ship.hot]]) {
-      const reach = length * (k > 1 ? 1.1 : k < 1 ? .62 : 1);
-      trace(c, [[x, y - width], [x - width * k, y + width * .4], [x - width * k * .55, y + reach * .5], [x, y + reach], [x + width * k * .55, y + reach * .5], [x + width * k, y + width * .4]]);
-      c.fillStyle = fade(y - width, y + reach, color, ship.flame + '00');
-      c.fill();
-    }
+  function shoot(a, b, k, now) {
+    const eye = lerp3(a.eye, b.eye, k), jolt = !reduced && now < shake ? (shake - now) / 260 : 0;
+    const view = look(add(eye, [Math.sin(now * .09), Math.cos(now * .12), 0], jolt * .13), lerp3(a.target, b.target, k), mix(a.roll, b.roll, k));
+    return { ...view, fov: mix(a.fov, b.fov, k), shift: [mix(a.shift[0], b.shift[0], k), mix(a.shift[1], b.shift[1], k)] };
   }
 
-  function craft(i, state, t, time, now, dt) {
-    const { players, seat } = state, p = players[i], ship = SHIPS[i], image = sprites[i];
-    const mine = i === seat, boosting = p.boost > Math.max(0, t);
-    const f = Math.min(1, Math.max(0, (t - p.moved) / FLIGHT));
-    const lane = p.from + (p.target - p.from) * f * f * (3 - 2 * f);
-    const rival = players[1 - i];
-    const overlap = rival ? Math.max(0, 1 - Math.abs(position(p, t) - position(rival, t))) : 0;
-    const length = plane * (mine ? 1.86 : 1.56);
-    const hover = reduced ? 0 : Math.sin(time * .004 + i * 2) * plane * .018;
-    const x = xAt(lane) + (mine ? 1 : -1) * overlap * plane * .34;
-    const y = bottom + hover - (mine ? 0 : overlap * plane * .22);
-
-    banks[i] += ((reduced ? 0 : (p.target - lane) * .62) - banks[i]) * (1 - Math.exp(-dt / 65));
-    const bank = banks[i];
-    anchors[i] = { x, y, size: length };
-
-    const breadth = length * .39; // both sprites are roughly 512 × 200
-    const nozzles = ship.nozzles.map(([u, v]) => {
-      const a = (u - .5) * length, b = (v - .5) * breadth;
-      const px = a * Math.cos(ship.pose) - b * Math.sin(ship.pose);
-      const py = (a * Math.sin(ship.pose) + b * Math.cos(ship.pose)) * SQUASH;
-      return [px * Math.cos(bank) - py * Math.sin(bank), px * Math.sin(bank) + py * Math.cos(bank)];
-    });
-
-    c.save();
-    c.translate(x, y);
-    c.globalAlpha = mine ? 1 : .8;
-    c.fillStyle = '#00000080';
-    c.beginPath();
-    c.ellipse(0, length * .3, length * .26, length * .07, 0, 0, Math.PI * 2);
-    c.fill();
-    c.globalCompositeOperation = 'lighter';
-    for (const [nx, ny] of nozzles) flame(nx, ny, length, ship, time, boosting);
-    c.globalCompositeOperation = 'source-over';
-    c.save();
-    c.rotate(bank);
-    c.scale(1 - Math.min(.22, Math.abs(bank) * .4), SQUASH);
-    c.rotate(ship.pose);
-    c.drawImage(image, -length / 2, -breadth / 2, length, breadth);
-    c.restore();
-    if (boosting) {
-      const left = (p.boost - Math.max(0, t)) / BOOST, pulse = reduced ? 1 : 1 + Math.sin(time * .018) * .03;
-      c.globalCompositeOperation = 'lighter';
-      c.globalAlpha *= Math.min(1, left * 5);
-      c.beginPath();
-      c.ellipse(0, 0, length * .36 * pulse, length * .43 * pulse, 0, 0, Math.PI * 2);
-      c.fillStyle = '#35e4ff1c';
-      c.fill();
-      neon(c, HUES.ring, 2.4);
-      c.beginPath();
-      c.ellipse(0, 0, length * .4, length * .47, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left);
-      neon(c, HUES.crown, 1.6);
-    }
-    c.restore();
-
-    if (!reduced && dt > 0) {
-      const count = boosting ? 3 : 1;
-      for (const [nx, ny] of nozzles) {
-        for (let n = 0; n < count; n++) fx.ion(x + nx, y + ny, n % 2 ? ship.hot : ship.flame, now, length * .022, boosting ? .42 : .24);
-      }
-    }
-
-    if (rival && p.points > rival.points) {
-      c.save();
-      c.translate(x, y - length * .43);
-      c.scale(plane * .15, plane * .15);
-      c.lineJoin = 'round';
-      crownMark(c);
-      c.restore();
-    }
-    if (mine) {
-      c.font = `800 ${Math.max(12, Math.min(16, w / 70))}px system-ui, sans-serif`;
-      c.textAlign = 'center';
-      c.lineJoin = 'round';
-      c.lineWidth = 5;
-      c.strokeStyle = '#060817';
-      c.fillStyle = '#fff';
-      c.strokeText('我', x, y + plane * .7);
-      c.fillText('我', x, y + plane * .7);
-    }
+  function screenPoint(camera, p) {
+    const d = sub(p, camera.eye), z = dot(d, camera.forward), f = 1 / Math.tan(camera.fov / 2);
+    return [w * (.5 + .5 * (dot(d, camera.right) * f * h / w / z + camera.shift[0])), h * (.5 - .5 * (dot(d, camera.up) * f / z + camera.shift[1]))];
   }
 
-  function react(state, now) {
+  function finish(scene, now) {
+    const { camera, distance: s } = scene;
+    scene.glows = fx.build({ now, distance: s, camera, tips: WINGTIPS, jets: scene.jets, rush: scene.rush });
+    renderer.render(scene);
+  }
+
+  function react(state, camera, now) {
     const { players, seat } = state;
-    const size = Math.max(18, plane * .2);
+    const point = who => screenPoint(camera, place(roll, cars[who].side.x, 2.1).p);
     for (const event of state.effects) {
-      const { at, kind, points, seat: who } = event;
-      const key = `${who}:${at}:${kind}`;
+      const { at, kind, points, seat: who } = event, key = `${who}:${at}:${kind}`;
       if (played.has(key)) continue;
       played.add(key);
-      const mine = who === seat, p = players[who], { x, y } = anchors[who], color = TINTS[kind];
-      const harmful = kind === 'storm' || kind === 'lost';
-
-      if (kind === 'storm') fx.zap(who, now);
-      else if (kind !== 'lost') fx.shockwave(x, y, color, now, plane * (kind === 'boost' ? 1.7 : mine ? 1 : .7));
-      if (kind === 'boost') fx.shockwave(x, y, HUES.ring, now, plane * 2.3, 110);
-      if (!mine) {
-        if (kind !== 'star' && kind !== 'ring') fx.label(TIPS[kind], x, y - plane * .7, '#c9cdf0', now, .72);
-        continue;
+      const mine = who === seat, p = players[who], side = cars[who].side.x, color = TINTS[kind];
+      if (kind === 'storm') {
+        cars[who].hit = now;
+        fx.burst(0, side, [[2.4, 1.5, .8], [2, .5, .3]], now, 44, 8);
+        fx.ring(0, side, color, now, 4);
+      } else if (kind === 'boost') {
+        fx.ring(-2, side, color, now, 6);
+        fx.ring(-2, side, color, now, 9, 120);
+      } else if (kind !== 'lost') {
+        fx.flash(1, side, color, now, kind === 'star' ? 1.5 : 2.6);
+        if (kind !== 'ring') fx.burst(1, side, [color, [1.4, 1.1, .8]], now, kind === 'star' ? 10 : 26, 4);
       }
+      if (!mine) continue;
 
       play(kind, p.combo);
-      const amount = points > 0 ? `+${points}` : points ? String(points) : '';
+      const amount = points > 0 ? `+${points}` : points ? `−${-points}` : '';
       const suffix = kind === 'star' && p.boost > at ? '超频' : TIPS[kind] ?? '';
-      fx.label([amount, suffix].filter(Boolean).join(' '), x, y - plane * .78, color, now);
-      if (!harmful && kind !== 'boost' && kind !== 'shield' && p.combo >= 3) {
-        fx.label(`连击 ×${p.combo}`, x, y - plane * 1.04, '#fff', now, .8);
-        if (p.combo % 5 === 0) play('combo');
-      }
+      announce([amount, suffix].filter(Boolean).join(' '), TONE[kind] ?? '', ...point(who));
+      if (kind !== 'storm' && kind !== 'lost' && p.combo > 0 && p.combo % 5 === 0) play('combo');
       if (kind === 'ring' && p.charge === CAPACITY) play('charged');
-      if (!reduced) {
-        fx.burst(x, y, [color, '#fff', SHIPS[who].flame], now, kind === 'star' ? 16 : 34);
-        if (kind === 'storm') { shake = now + 240; freeze = now + 46; }
-      }
+      if (kind === 'storm' && !reduced) { shake = now + 260; freeze = now + 46; }
     }
 
     const rival = players[1 - seat];
@@ -292,52 +174,77 @@ export function track(canvas, redraw) {
     else if (lead > 0 && trailing) {
       trailing = false;
       play('lead');
-      fx.label('反超领航！', anchors[seat].x, bottom - plane * 1.34, HUES.crown, now, 1.1);
+      announce('取得领跑', 'accent', ...point(seat));
+    }
+  }
+
+  function course(scene, state, t) {
+    for (const wave of state.waves) if (!passed.has(wave.at)) passed.set(wave.at, { items: wave.items, taken: null });
+    for (const [at, wave] of passed) {
+      if (t > at + 700) { passed.delete(at); continue; }
+      if (t < at - LEAD - 450) continue;
+      if (t >= at) {
+        // Arches stay standing behind the car; everything else was collected or detonated.
+        wave.taken ??= state.players.map(p => Math.round(position(p, at)));
+      }
+      const grow = smooth(0, 1, (LEAD + 450 - (at - t)) / 420);
+      for (const [lane, kind] of wave.items) {
+        if (wave.taken?.includes(lane) && kind !== 'ring') continue;
+        item(scene, kind, distance(at), lane, t / 1000, Math.max(.001, grow));
+      }
     }
   }
 
   function paint(state, t, now, force = false) {
     if (!w || !h) resize();
     if (!w || !h || (!force && now < freeze)) return false;
-    const { players, seat } = state;
-    const local = players[seat], time = reduced ? 0 : t;
-    const boosting = local.boost > Math.max(0, t);
-    const dt = Math.max(0, Math.min(64, now - last));
+    const ms = Math.max(0, now - last), dt = Math.min(64, ms) / 1000;
     last = now;
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.globalAlpha = 1;
-    c.clearRect(0, 0, w, h);
-    c.save();
-    if (now < shake) {
-      const sway = (shake - now) / 240 * 5;
-      c.translate(Math.cos(now * .9) * sway, Math.sin(now * 1.3) * sway);
-    }
-    road(time, local.target, boosting);
-    if (boosting && !reduced) speedlines(time, Math.min(1, (local.boost - t) / 500));
+    adapt(ms);
+    const { players, seat } = state, local = players[seat], s = roll = distance(t);
+    const overlap = players.length === 2 ? Math.max(0, 1 - Math.abs(position(players[0], t) - position(players[1], t))) : 0;
+    const scene = { objects: [], jets: [], crafts: [], distance: s, time: reduced ? 0 : now / 1000 };
+    players.forEach((p, i) => {
+      const lane = position(p, t);
+      const apart = overlap * (i === seat ? -1 : 1) * (lane > 2 ? -1 : 1) * LANE_WIDTH * .345;
+      spring(cars[i].side, lateral(lane) + apart, 24, dt);
+      spring(cars[i].drive, p.boost > Math.max(0, t) ? 1 : 0, 7, dt);
+      vehicle(scene, i, s, t / 1000, now, dt, i === seat ? 0 : overlap * 1.6);
+    });
+    course(scene, state, t);
 
-    for (const wave of [...state.waves].reverse()) {
-      const z = 1 - (wave.at - t) / LEAD;
-      if (z < 0 || z > 1.06) continue;
-      const s = scaleAt(z);
-      c.globalAlpha = Math.min(1, z * 9);
-      for (const [lane, kind] of wave.items) icon(c, kind, xAt(lane, s), yAt(s), plane * (.07 + .17 * s), time);
-    }
-    c.globalAlpha = 1;
-
-    fx.drawSparks(now);
-    for (const i of [1 - seat, seat]) if (players[i]) craft(i, state, t, time, now, dt);
-    react(state, now);
-    fx.drawWaves(now);
-    fx.drawZaps(now, anchors);
-    fx.drawLabels(now, w, Math.max(18, plane * .2));
-    c.restore();
-
-    c.fillStyle = '#ffffff1f';
-    c.fillRect(0, 0, w, 3);
-    c.fillStyle = HUES.ring;
-    c.fillRect(0, 0, w * Math.max(0, t) / DURATION, 3);
+    spring(rig.side, lateral(local.target), h > w ? 15 : 9, dt);
+    spring(rig.rush, !reduced && local.boost > Math.max(0, t) ? 1 : 0, 4.5, dt);
+    const road = place(s + 6, 0);
+    spring(rig.bank, road.bank * .42 + clamp(cars[seat].side.v * .0022, -.05, .05), 5, dt);
+    const settle = smooth(-3000, -900, t), pursuit = chase(s);
+    scene.rush = rig.rush.x;
+    scene.camera = settle < 1 && !reduced ? shoot(showcase(s, 0, players.length === 1), pursuit, settle, now) : shoot(pursuit, pursuit, 1, now);
+    react(state, scene.camera, now);
+    finish(scene, now);
     return true;
   }
 
-  return { reset, resize, paint };
+  /** Lobby and results: both prototypes cruise in formation along the live coast. */
+  function cruise(now, count = 2) {
+    if (!w || !h) resize();
+    if (!w || !h) return;
+    const ms = Math.max(0, now - last), dt = Math.min(64, ms) / 1000, seconds = reduced ? 0 : now / 1000;
+    last = now;
+    adapt(ms);
+    if (!reduced) roll += dt * CRUISE;
+    const scene = { objects: [], jets: [], crafts: [], distance: roll, time: seconds, rush: 0 };
+    for (let i = 0; i < count; i++) {
+      const drift = reduced ? 0 : Math.sin(seconds * .32 + i * 2.4) * .35;
+      const [side, gap] = count === 1 ? [0, 0] : h > w ? [[-.1, -1.2], [.3, 7.4]][i] : [[1.1, -.8], [-1.7, 6.4]][i];
+      spring(cars[i].side, side + drift, 2, dt);
+      spring(cars[i].drive, 0, 5, dt);
+      vehicle(scene, i, roll, seconds, now, dt, gap);
+    }
+    const shot = showcase(roll, seconds, count === 1);
+    scene.camera = shoot(shot, shot, 1, 0);
+    finish(scene, now);
+  }
+
+  return { reset, resize, paint, cruise };
 }

@@ -1,15 +1,15 @@
 import { DURATION, CAPACITY, LANES, FLIGHT } from './rules.mjs';
 import { track } from './flight.mjs';
-import { unlock, toggle, soundOn, play, setRacing } from './audio.mjs';
+import { unlock, toggle, soundOn, play, setRacing, setPace } from './audio.mjs';
 
 const $ = id => document.getElementById(id);
 const canvas = $('flight');
-const renderer = track(canvas, redraw);
+const renderer = track(canvas, announce);
 const modal = $('modal');
 const cards = [...document.querySelectorAll('.score')];
 const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('');
 const stream = new EventSource('/events?id=' + id);
-const pilotSrc = ['/assets/ship_crimson.png','/assets/ship_aurora.png'];
+const liveries = ['ivory','titanium'];
 let state = { type: 'home' }, online = false, received, toastTimer, waitingAt, lastCount, view, lastMove = 0;
 let pendingDirection = 0, hold = 0, heldKey = '', retry;
 const STALE_FRAME_MS = 150;
@@ -20,6 +20,20 @@ function toast(text) {
   $('toast').hidden = false;
   $('toast').textContent = text;
   toastTimer = setTimeout(() => $('toast').hidden = true, 2800);
+}
+
+/** Short-lived score note anchored to the car's position on screen. */
+function announce(text, tone, x, y) {
+  const line = document.createElement('span');
+  line.textContent = text;
+  line.className = tone;
+  for (const other of $('callouts').children) other.lift = (other.lift ?? 0) + 1;
+  for (const other of $('callouts').children) other.style.marginTop = `${other.lift * -36}px`;
+  $('callouts').append(line);
+  const left = Math.max(80, Math.min(canvas.clientWidth - 80, x)), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const at = dy => `translate(${left}px,${y - 24 + dy}px) translate(-50%,-50%)`;
+  line.animate([{transform:at(still?0:8),opacity:0},{transform:at(0),opacity:1,offset:.12},{transform:at(0),opacity:1,offset:.75},{transform:at(still?0:-8),opacity:0}],
+    {duration:900,easing:'ease-out',fill:'both'}).onfinish=()=>line.remove();
 }
 
 async function send(op, args = {}) {
@@ -78,8 +92,7 @@ stream.onmessage = event => {
       card.hidden=!p;
       if (!p) return;
       card.classList.toggle('me',msg.seat===i);
-      card.querySelector('img').src=pilotSrc[i];
-      card.querySelector('b').textContent=p.name+(msg.seat===i?' · 我':'');
+      card.querySelector('b').textContent=p.name+(msg.seat===i?'（我）':'');
     });
   }
   msg.players.forEach((p,i) => {
@@ -102,11 +115,11 @@ function show(name, title) {
 }
 function hide() {
   view='';
-  for(const ribbon of modal.querySelectorAll('.ribbon')) ribbon.remove();
   modal.close();
 }
 function setRace(flying) {
   $('world').classList.toggle('flying',flying);
+  $('world').classList.toggle('done',false);
   $('game').hidden=$('exit').hidden=!flying;
   $('home').hidden=$('network').hidden=$('help').hidden=flying;
   setRacing(flying);
@@ -116,42 +129,31 @@ function finish(wasDone) {
   const {seat,players,result,alone}=state;
   const p=players[seat];
   const solo=players.length===1;
-  const title=solo?'练习完成':result.winner===null?'不分胜负':result.winner===seat?'冲线夺冠':'惜败一程';
-  $('outcome').textContent=result.reason==='left'?'对手已退出，你赢了！':alone?'对手已离开房间':solo?'完成 60 秒单人竞速':`第 ${state.round} 局 · 比赛结束`;
+  const title=solo?'练习完成':result.winner===null?'不分胜负':result.winner===seat?'冲线获胜':'惜败';
+  $('outcome').textContent=result.reason==='left'?'对手已退出，你赢了！':alone?'对手已离开房间':solo?'完成 60 秒单人竞速':`第 ${state.round} 局`;
   $('standings').replaceChildren();
   players.forEach((pilot,i) => {
     const line=document.createElement('div');
-    const pic=new Image();pic.src=pilotSrc[i];pic.alt='';
+    const name=document.createElement('span');name.textContent=pilot.name+(seat===i?'（我）':'');
     const points=document.createElement('strong');points.textContent=pilot.points+' 分';
+    line.className=liveries[i];
     line.classList.toggle('self',seat===i);
-    line.append(pic,pilot.name+(seat===i?' · 我':''),points);
+    line.append(name,points);
     $('standings').append(line);
   });
-  $('stats').textContent=`最高连击 ${p.best}　穿环 ${p.rings}　王冠 ${p.crowns}　触雷 ${p.hits}`;
+  $('stats').textContent=`最高连击 ${p.best}，超频拱门 ${p.rings}，领航标 ${p.crowns}，触雷 ${p.hits}`;
   $('again').hidden=!!alone;
   $('again').disabled=p.ready;
   $('again').textContent=p.ready?'等待对手确认…':players[1-seat]?.ready?'对手邀你再战':'再来一局';
   if (result.reason==='finish') $('clock').textContent='0:00';
-  $('cue').hidden=true;
+  $('world').classList.toggle('done',true);
+  $('cue').hidden=$('combo').hidden=true;
+  $('callouts').replaceChildren();
   setRacing(false);
   show('result',title);
   if (!wasDone) {
     play('finish');
     if (!solo && result.winner===seat && result.reason==='finish') play('win');
-    if ((solo || result.winner===seat) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      for (let i=0;i<32;i++) {
-        const ribbon=document.createElement('i');
-        ribbon.className='ribbon';
-        ribbon.style.background=['#35e4ff','#ffb238','#8c5cff','#f2fbff'][i%4];
-        ribbon.style.left=`${Math.random()*100}%`;
-        modal.append(ribbon);
-        const fall=ribbon.animate([
-          {transform:'translate(0,-32px) rotate(0)'},
-          {transform:`translate(${Math.random()*120-60}px,${modal.clientHeight}px) rotate(${360+i*24}deg)`,opacity:0}
-        ],{duration:1200+Math.random()*800,delay:Math.random()*550});
-        fall.onfinish=()=>ribbon.remove();
-      }
-    }
   }
 }
 
@@ -180,7 +182,7 @@ function boost() {
   if (!active()) return;
   const p=state.players[state.seat];
   if (p.boost>state.time) return;
-  if (p.charge<CAPACITY) toast(`再穿 ${CAPACITY-p.charge} 个超频环即可冲刺`);
+  if (p.charge<CAPACITY) toast(`再穿过 ${CAPACITY-p.charge} 座拱门即可超频`);
   else send('boost');
 }
 
@@ -190,15 +192,18 @@ function frame(now) {
     const sec=Math.max(0,Math.floor((now-waitingAt)/1000));
     $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':');
   }
-  if (state.type!=='race' || state.result) return;
+  if (state.type!=='race' || state.result) { drift(now); return; }
   if (hold && !pendingDirection && now-lastMove>=FLIGHT) steer(hold);
   draw(now);
 }
 
+/** Outside a race the same coast keeps running behind the interface. */
+function drift(now) { renderer.cruise(now, state.type==='race' ? state.players.length : 2); }
+
 function redraw() {
-  if (state.type!=='race' || state.result) return;
   renderer.resize();
-  draw(performance.now(), true);
+  if (state.type!=='race' || state.result) drift(performance.now());
+  else draw(performance.now(), true);
 }
 
 function draw(now, force = false) {
@@ -214,10 +219,10 @@ function draw(now, force = false) {
   }
   let cue='', hint='';
   if (!online) cue='连接中断，正在重连…';
-  else if (paused) cue=`等待对手重连 · ${Math.ceil(paused/1000)} 秒`;
+  else if (paused) cue=`等待对手重连，剩余 ${Math.ceil(paused/1000)} 秒`;
   else if (t<700) {
-    cue=count>0?String(count):'出发！';
-    hint=count>0?'左右换道 · 穿环蓄能':'';
+    cue=count>0?String(count):'推进';
+    hint=count>0?'左右换道，穿过拱门蓄能':'';
     if (count!==lastCount) {
       if (count===3) play('start');
       play(count>0?'count':'go');
@@ -238,7 +243,12 @@ function draw(now, force = false) {
   $('boost').classList.toggle('ready',ready);
   $('boost').classList.toggle('active',remaining>0);
   [...$('charge').children].forEach((el,i)=>el.classList.toggle('full',i<p.charge));
+  $('progress').querySelector('i').style.transform=`scaleX(${Math.max(0,t)/DURATION})`;
+  $('combo').hidden=p.combo<2;
+  const streak=String(p.combo), chain=$('combo').querySelector('strong');
+  if (chain.textContent!==streak) chain.textContent=streak;
   if (renderer.paint(state,t,now,force)) lastPaint = now;
+  setPace(remaining>0?1:.55);
 }
 new ResizeObserver(redraw).observe(canvas);
 document.addEventListener('visibilitychange', () => {

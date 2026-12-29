@@ -1,4 +1,4 @@
-# 来源与授权说明 · 霓虹航道 NEON DRIFT 1.1.0
+# 来源与授权说明 · 暮海疾风 APEX HORIZON 2.0.0
 
 ## 交付许可
 
@@ -13,11 +13,11 @@
 | 内容 | 来源与生成方式 |
 |---|---|
 | `server.mjs`、`lib/`、`public/`、`tests/`、工程文档 | 自编服务端、客户端、测试与说明，使用 Node.js 内置模块和浏览器标准接口 |
-| `assets/cover.png`、`assets/sky.webp`、`assets/ship_crimson.png`、`assets/ship_aurora.png` | 由 `agnes_ai` 为本项目生成。封面居中裁切并缩放为 1280×720，赛车为透明底 PNG |
+| `assets/cover.png` | 由 `agnes_ai` 为本项目生成，1280×720 PNG，不在游戏内使用 |
 | `assets/vo_start.mp3`、`vo_boost.mp3`、`vo_combo.mp3`、`vo_lead.mp3`、`vo_win.mp3` | 由 `local_voice` 按本项目原创短句合成的中文语音，随包提供，运行时不调用外部语音服务 |
-| `assets/dash.svg` | 中文字形轮廓取自 Noto Sans CJK SC Bold（SIL Open Font License 1.1），经倾斜、描边与发光加工；英文为自绘灯管笔画。字体文件不随包分发 |
-| `assets/pin.svg`、页面图标和赛道道具 | 原创矢量路径与 Canvas 图形。界面文字调用系统字体 |
-| `public/audio.mjs` | 合成器音乐与音效为原创编排，由 Web Audio 实时合成，不含采样或第三方曲目 |
+| `assets/pin.svg`、页面图标 | 原创矢量路径。界面文字调用系统字体 |
+| 公路、海岸、赛车、道具与光照 | 由 `public/` 内的程序在运行时生成，不含外部模型、贴图或扫描数据。ACES 色调映射采用 Stephen Hill 公开发表的拟合系数，GGX 与大气相函数为通用公式 |
+| `public/audio.mjs` | 音乐与音效为原创编排，由 Web Audio 实时合成，不含采样或第三方曲目 |
 
 工程不含第三方软件包。Node.js、浏览器与系统字体由运行环境提供，不随工程分发。
 
